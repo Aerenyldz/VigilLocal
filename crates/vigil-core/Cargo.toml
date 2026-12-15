@@ -9,3 +9,5 @@ description = "VigilLocal analysis core: offline, network-free rules engine"
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
+
+[dev-dependencies]
