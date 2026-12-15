@@ -1,127 +1,65 @@
 {
   "version": "1",
   "brands": [
-    {"id": "edevlet", "name": "e-Devlet", "official_domains": ["turkiye.gov.tr"], "keywords": [
-      {"text": "edevlet", "mode": "substring", "fuzzy": true}, {"text": "turkiyegov", "mode": "substring", "fuzzy": true}]},
-    {"id": "ptt", "name": "PTT", "official_domains": ["ptt.gov.tr", "pttavm.com"], "keywords": [
-      {"text": "ptt", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "hgs", "name": "HGS", "official_domains": ["ptt.gov.tr"], "keywords": [
-      {"text": "hgs", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "kgm", "name": "Karayolları (KGM)", "official_domains": ["kgm.gov.tr"], "keywords": [
-      {"text": "kgm", "mode": "exact_token", "fuzzy": false}, {"text": "karayollari", "mode": "substring", "fuzzy": true}]},
-    {"id": "gib", "name": "Gelir İdaresi", "official_domains": ["gib.gov.tr"], "keywords": [
-      {"text": "gib", "mode": "exact_token", "fuzzy": false}, {"text": "gelirlerdaire", "mode": "substring", "fuzzy": true}]},
-    {"id": "sgk", "name": "SGK", "official_domains": ["sgk.gov.tr"], "keywords": [
-      {"text": "sgk", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "mhrs", "name": "MHRS", "official_domains": ["mhrs.gov.tr"], "keywords": [
-      {"text": "mhrs", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "egm", "name": "Emniyet Genel Müdürlüğü", "official_domains": ["egm.gov.tr"], "keywords": [
-      {"text": "egm", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "uyap", "name": "UYAP", "official_domains": ["uyap.gov.tr"], "keywords": [
-      {"text": "uyap", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "osym", "name": "ÖSYM", "official_domains": ["osym.gov.tr"], "keywords": [
-      {"text": "osym", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "ziraat", "name": "Ziraat Bankası", "official_domains": ["ziraatbank.com.tr", "bankkart.com.tr", "ziraatkatilim.com.tr"], "keywords": [
-      {"text": "ziraat", "mode": "exact_token", "fuzzy": false}, {"text": "ziraatbank", "mode": "substring", "fuzzy": true},
-      {"text": "bankkart", "mode": "substring", "fuzzy": true}]},
-    {"id": "isbank", "name": "İş Bankası", "official_domains": ["isbank.com.tr", "maximum.com.tr"], "keywords": [
-      {"text": "isbank", "mode": "substring", "fuzzy": true}, {"text": "isbankasi", "mode": "substring", "fuzzy": true}]},
-    {"id": "garanti", "name": "Garanti BBVA", "official_domains": ["garantibbva.com.tr", "bonus.com.tr"], "keywords": [
-      {"text": "garanti", "mode": "exact_token", "fuzzy": false}, {"text": "garantibbva", "mode": "substring", "fuzzy": true}]},
-    {"id": "akbank", "name": "Akbank", "official_domains": ["akbank.com", "axess.com.tr"], "keywords": [
-      {"text": "akbank", "mode": "substring", "fuzzy": true}, {"text": "axess", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "yapikredi", "name": "Yapı Kredi", "official_domains": ["yapikredi.com.tr", "worldcard.com.tr"], "keywords": [
-      {"text": "yapikredi", "mode": "substring", "fuzzy": true}, {"text": "worldcard", "mode": "substring", "fuzzy": true}]},
-    {"id": "vakifbank", "name": "VakıfBank", "official_domains": ["vakifbank.com.tr", "vakifkatilim.com.tr"], "keywords": [
-      {"text": "vakifbank", "mode": "substring", "fuzzy": true}]},
-    {"id": "halkbank", "name": "Halkbank", "official_domains": ["halkbank.com.tr", "paraf.com.tr"], "keywords": [
-      {"text": "halkbank", "mode": "substring", "fuzzy": true}, {"text": "paraf", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "qnb", "name": "QNB", "official_domains": ["qnb.com.tr", "cardfinans.com.tr"], "keywords": [
-      {"text": "qnb", "mode": "exact_token", "fuzzy": false}, {"text": "finansbank", "mode": "substring", "fuzzy": true},
-      {"text": "cardfinans", "mode": "substring", "fuzzy": true}]},
-    {"id": "enpara", "name": "Enpara", "official_domains": ["enpara.com"], "keywords": [
-      {"text": "enpara", "mode": "substring", "fuzzy": true}]},
-    {"id": "denizbank", "name": "DenizBank", "official_domains": ["denizbank.com"], "keywords": [
-      {"text": "denizbank", "mode": "substring", "fuzzy": true}]},
-    {"id": "teb", "name": "TEB", "official_domains": ["teb.com.tr"], "keywords": [
-      {"text": "teb", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "ing", "name": "ING", "official_domains": ["ing.com.tr"], "keywords": [
-      {"text": "ingbank", "mode": "substring", "fuzzy": true}]},
-    {"id": "kuveytturk", "name": "Kuveyt Türk", "official_domains": ["kuveytturk.com.tr"], "keywords": [
-      {"text": "kuveytturk", "mode": "substring", "fuzzy": true}]},
-    {"id": "albaraka", "name": "Albaraka", "official_domains": ["albaraka.com.tr"], "keywords": [
-      {"text": "albaraka", "mode": "substring", "fuzzy": true}]},
-    {"id": "sekerbank", "name": "Şekerbank", "official_domains": ["sekerbank.com.tr"], "keywords": [
-      {"text": "sekerbank", "mode": "substring", "fuzzy": true}]},
-    {"id": "odeabank", "name": "Odeabank", "official_domains": ["odeabank.com.tr"], "keywords": [
-      {"text": "odeabank", "mode": "substring", "fuzzy": true}]},
-    {"id": "papara", "name": "Papara", "official_domains": ["papara.com"], "keywords": [
-      {"text": "papara", "mode": "substring", "fuzzy": true}]},
-    {"id": "bkm", "name": "BKM", "official_domains": ["bkm.com.tr", "bkmexpress.com.tr"], "keywords": [
-      {"text": "bkm", "mode": "exact_token", "fuzzy": false}, {"text": "bkmexpress", "mode": "substring", "fuzzy": true}]},
-    {"id": "iyzico", "name": "iyzico", "official_domains": ["iyzico.com"], "keywords": [
-      {"text": "iyzico", "mode": "substring", "fuzzy": true}]},
-    {"id": "paytr", "name": "PayTR", "official_domains": ["paytr.com"], "keywords": [
-      {"text": "paytr", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "yurtici", "name": "Yurtiçi Kargo", "official_domains": ["yurticikargo.com"], "keywords": [
-      {"text": "yurtici", "mode": "exact_token", "fuzzy": false}, {"text": "yurticikargo", "mode": "substring", "fuzzy": true}]},
-    {"id": "aras", "name": "Aras Kargo", "official_domains": ["araskargo.com.tr"], "keywords": [
-      {"text": "araskargo", "mode": "substring", "fuzzy": true}]},
-    {"id": "mng", "name": "MNG Kargo", "official_domains": ["mngkargo.com.tr"], "keywords": [
-      {"text": "mng", "mode": "exact_token", "fuzzy": false}, {"text": "mngkargo", "mode": "substring", "fuzzy": true}]},
-    {"id": "surat", "name": "Sürat Kargo", "official_domains": ["suratkargo.com.tr"], "keywords": [
-      {"text": "suratkargo", "mode": "substring", "fuzzy": true}]},
-    {"id": "hepsijet", "name": "HepsiJET", "official_domains": ["hepsijet.com"], "keywords": [
-      {"text": "hepsijet", "mode": "substring", "fuzzy": true}]},
-    {"id": "trendyol", "name": "Trendyol", "official_domains": ["trendyol.com"], "keywords": [
-      {"text": "trendyol", "mode": "substring", "fuzzy": true}]},
-    {"id": "hepsiburada", "name": "Hepsiburada", "official_domains": ["hepsiburada.com"], "keywords": [
-      {"text": "hepsiburada", "mode": "substring", "fuzzy": true}]},
-    {"id": "n11", "name": "n11", "official_domains": ["n11.com"], "keywords": [
-      {"text": "n11", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "sahibinden", "name": "sahibinden.com", "official_domains": ["sahibinden.com"], "keywords": [
-      {"text": "sahibinden", "mode": "substring", "fuzzy": true}]},
-    {"id": "amazon", "name": "Amazon", "official_domains": ["amazon.com", "amazon.com.tr"], "keywords": [
-      {"text": "amazon", "mode": "substring", "fuzzy": true}]},
-    {"id": "ciceksepeti", "name": "Çiçeksepeti", "official_domains": ["ciceksepeti.com"], "keywords": [
-      {"text": "ciceksepeti", "mode": "substring", "fuzzy": true}]},
-    {"id": "yemeksepeti", "name": "Yemeksepeti", "official_domains": ["yemeksepeti.com"], "keywords": [
-      {"text": "yemeksepeti", "mode": "substring", "fuzzy": true}]},
-    {"id": "getir", "name": "Getir", "official_domains": ["getir.com"], "keywords": [
-      {"text": "getir", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "turkcell", "name": "Turkcell", "official_domains": ["turkcell.com.tr", "superonline.net"], "keywords": [
-      {"text": "turkcell", "mode": "substring", "fuzzy": true}]},
-    {"id": "vodafone", "name": "Vodafone", "official_domains": ["vodafone.com.tr"], "keywords": [
-      {"text": "vodafone", "mode": "substring", "fuzzy": true}]},
-    {"id": "turktelekom", "name": "Türk Telekom", "official_domains": ["turktelekom.com.tr"], "keywords": [
-      {"text": "turktelekom", "mode": "substring", "fuzzy": true}]},
-    {"id": "istanbulkart", "name": "İstanbulkart", "official_domains": ["istanbulkart.istanbul"], "keywords": [
-      {"text": "istanbulkart", "mode": "substring", "fuzzy": true}]},
-    {"id": "thy", "name": "Türk Hava Yolları", "official_domains": ["turkishairlines.com", "thy.com"], "keywords": [
-      {"text": "thy", "mode": "exact_token", "fuzzy": false}, {"text": "turkishairlines", "mode": "substring", "fuzzy": true}]},
-    {"id": "btcturk", "name": "BtcTurk", "official_domains": ["btcturk.com"], "keywords": [
-      {"text": "btcturk", "mode": "substring", "fuzzy": true}]},
-    {"id": "google", "name": "Google", "official_domains": ["google.com", "google.com.tr", "youtube.com", "gmail.com"], "keywords": [
-      {"text": "google", "mode": "substring", "fuzzy": true}, {"text": "gmail", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "microsoft", "name": "Microsoft", "official_domains": ["microsoft.com", "live.com", "outlook.com", "office.com", "microsoftonline.com"], "keywords": [
-      {"text": "microsoft", "mode": "substring", "fuzzy": true}, {"text": "outlook", "mode": "exact_token", "fuzzy": false}]},
-    {"id": "apple", "name": "Apple", "official_domains": ["apple.com", "icloud.com"], "keywords": [
-      {"text": "apple", "mode": "exact_token", "fuzzy": false}, {"text": "icloud", "mode": "substring", "fuzzy": true}]},
-    {"id": "netflix", "name": "Netflix", "official_domains": ["netflix.com"], "keywords": [
-      {"text": "netflix", "mode": "substring", "fuzzy": true}]},
-    {"id": "paypal", "name": "PayPal", "official_domains": ["paypal.com"], "keywords": [
-      {"text": "paypal", "mode": "substring", "fuzzy": true}]},
-    {"id": "facebook", "name": "Facebook", "official_domains": ["facebook.com"], "keywords": [
-      {"text": "facebook", "mode": "substring", "fuzzy": true}]},
-    {"id": "instagram", "name": "Instagram", "official_domains": ["instagram.com"], "keywords": [
-      {"text": "instagram", "mode": "substring", "fuzzy": true}]},
-    {"id": "whatsapp", "name": "WhatsApp", "official_domains": ["whatsapp.com", "whatsapp.net"], "keywords": [
-      {"text": "whatsapp", "mode": "substring", "fuzzy": true}]},
-    {"id": "binance", "name": "Binance", "official_domains": ["binance.com"], "keywords": [
-      {"text": "binance", "mode": "substring", "fuzzy": true}]},
-    {"id": "steam", "name": "Steam", "official_domains": ["steampowered.com", "steamcommunity.com"], "keywords": [
-      {"text": "steampowered", "mode": "substring", "fuzzy": true}, {"text": "steamcommunity", "mode": "substring", "fuzzy": true}]},
-    {"id": "dhl", "name": "DHL", "official_domains": ["dhl.com"], "keywords": [
-      {"text": "dhl", "mode": "exact_token", "fuzzy": false}]}
+    {"id": "edevlet", "name": "e-Devlet", "official_domains": ["turkiye.gov.tr"], "keywords": [{"text": "edevlet", "mode": "substring", "fuzzy": false}, {"text": "turkiyegov", "mode": "substring", "fuzzy": true}]},
+    {"id": "ptt", "name": "PTT", "official_domains": ["ptt.gov.tr", "pttavm.com"], "keywords": [{"text": "ptt", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "hgs", "name": "HGS", "official_domains": ["ptt.gov.tr"], "keywords": [{"text": "hgs", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "kgm", "name": "Karayolları (KGM)", "official_domains": ["kgm.gov.tr"], "keywords": [{"text": "kgm", "mode": "exact_token", "fuzzy": false}, {"text": "karayollari", "mode": "substring", "fuzzy": true}]},
+    {"id": "gib", "name": "Gelir İdaresi", "official_domains": ["gib.gov.tr"], "keywords": [{"text": "gib", "mode": "exact_token", "fuzzy": false}, {"text": "gelirlerdaire", "mode": "substring", "fuzzy": true}]},
+    {"id": "sgk", "name": "SGK", "official_domains": ["sgk.gov.tr"], "keywords": [{"text": "sgk", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "mhrs", "name": "MHRS", "official_domains": ["mhrs.gov.tr"], "keywords": [{"text": "mhrs", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "egm", "name": "Emniyet Genel Müdürlüğü", "official_domains": ["egm.gov.tr"], "keywords": [{"text": "egm", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "uyap", "name": "UYAP", "official_domains": ["uyap.gov.tr"], "keywords": [{"text": "uyap", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "osym", "name": "ÖSYM", "official_domains": ["osym.gov.tr"], "keywords": [{"text": "osym", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "ziraat", "name": "Ziraat Bankası", "official_domains": ["ziraatbank.com.tr", "bankkart.com.tr", "ziraatkatilim.com.tr"], "keywords": [{"text": "ziraat", "mode": "exact_token", "fuzzy": false}, {"text": "ziraatbank", "mode": "substring", "fuzzy": true}, {"text": "bankkart", "mode": "substring", "fuzzy": true}]},
+    {"id": "isbank", "name": "İş Bankası", "official_domains": ["isbank.com.tr", "maximum.com.tr"], "keywords": [{"text": "isbank", "mode": "substring", "fuzzy": true}, {"text": "isbankasi", "mode": "substring", "fuzzy": true}]},
+    {"id": "garanti", "name": "Garanti BBVA", "official_domains": ["garantibbva.com.tr", "bonus.com.tr"], "keywords": [{"text": "garanti", "mode": "exact_token", "fuzzy": false}, {"text": "garantibbva", "mode": "substring", "fuzzy": true}]},
+    {"id": "akbank", "name": "Akbank", "official_domains": ["akbank.com", "axess.com.tr"], "keywords": [{"text": "akbank", "mode": "substring", "fuzzy": true}, {"text": "axess", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "yapikredi", "name": "Yapı Kredi", "official_domains": ["yapikredi.com.tr", "worldcard.com.tr"], "keywords": [{"text": "yapikredi", "mode": "substring", "fuzzy": true}, {"text": "worldcard", "mode": "substring", "fuzzy": true}]},
+    {"id": "vakifbank", "name": "VakıfBank", "official_domains": ["vakifbank.com.tr", "vakifkatilim.com.tr"], "keywords": [{"text": "vakifbank", "mode": "substring", "fuzzy": true}]},
+    {"id": "halkbank", "name": "Halkbank", "official_domains": ["halkbank.com.tr", "paraf.com.tr"], "keywords": [{"text": "halkbank", "mode": "substring", "fuzzy": true}, {"text": "paraf", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "qnb", "name": "QNB", "official_domains": ["qnb.com.tr", "cardfinans.com.tr"], "keywords": [{"text": "qnb", "mode": "exact_token", "fuzzy": false}, {"text": "finansbank", "mode": "substring", "fuzzy": true}, {"text": "cardfinans", "mode": "substring", "fuzzy": true}]},
+    {"id": "enpara", "name": "Enpara", "official_domains": ["enpara.com"], "keywords": [{"text": "enpara", "mode": "substring", "fuzzy": true}]},
+    {"id": "denizbank", "name": "DenizBank", "official_domains": ["denizbank.com"], "keywords": [{"text": "denizbank", "mode": "substring", "fuzzy": true}]},
+    {"id": "teb", "name": "TEB", "official_domains": ["teb.com.tr"], "keywords": [{"text": "teb", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "ing", "name": "ING", "official_domains": ["ing.com.tr"], "keywords": [{"text": "ingbank", "mode": "substring", "fuzzy": true}]},
+    {"id": "kuveytturk", "name": "Kuveyt Türk", "official_domains": ["kuveytturk.com.tr"], "keywords": [{"text": "kuveytturk", "mode": "substring", "fuzzy": true}]},
+    {"id": "albaraka", "name": "Albaraka", "official_domains": ["albaraka.com.tr"], "keywords": [{"text": "albaraka", "mode": "substring", "fuzzy": true}]},
+    {"id": "sekerbank", "name": "Şekerbank", "official_domains": ["sekerbank.com.tr"], "keywords": [{"text": "sekerbank", "mode": "substring", "fuzzy": true}]},
+    {"id": "odeabank", "name": "Odeabank", "official_domains": ["odeabank.com.tr"], "keywords": [{"text": "odeabank", "mode": "substring", "fuzzy": true}]},
+    {"id": "papara", "name": "Papara", "official_domains": ["papara.com"], "keywords": [{"text": "papara", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "bkm", "name": "BKM", "official_domains": ["bkm.com.tr", "bkmexpress.com.tr"], "keywords": [{"text": "bkm", "mode": "exact_token", "fuzzy": false}, {"text": "bkmexpress", "mode": "substring", "fuzzy": true}]},
+    {"id": "iyzico", "name": "iyzico", "official_domains": ["iyzico.com"], "keywords": [{"text": "iyzico", "mode": "substring", "fuzzy": true}]},
+    {"id": "paytr", "name": "PayTR", "official_domains": ["paytr.com"], "keywords": [{"text": "paytr", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "yurtici", "name": "Yurtiçi Kargo", "official_domains": ["yurticikargo.com"], "keywords": [{"text": "yurtici", "mode": "exact_token", "fuzzy": false}, {"text": "yurticikargo", "mode": "substring", "fuzzy": true}]},
+    {"id": "aras", "name": "Aras Kargo", "official_domains": ["araskargo.com.tr"], "keywords": [{"text": "araskargo", "mode": "substring", "fuzzy": true}]},
+    {"id": "mng", "name": "MNG Kargo", "official_domains": ["mngkargo.com.tr"], "keywords": [{"text": "mng", "mode": "exact_token", "fuzzy": false}, {"text": "mngkargo", "mode": "substring", "fuzzy": true}]},
+    {"id": "surat", "name": "Sürat Kargo", "official_domains": ["suratkargo.com.tr"], "keywords": [{"text": "suratkargo", "mode": "substring", "fuzzy": true}]},
+    {"id": "hepsijet", "name": "HepsiJET", "official_domains": ["hepsijet.com"], "keywords": [{"text": "hepsijet", "mode": "substring", "fuzzy": true}]},
+    {"id": "trendyol", "name": "Trendyol", "official_domains": ["trendyol.com"], "keywords": [{"text": "trendyol", "mode": "substring", "fuzzy": true}]},
+    {"id": "hepsiburada", "name": "Hepsiburada", "official_domains": ["hepsiburada.com"], "keywords": [{"text": "hepsiburada", "mode": "substring", "fuzzy": true}]},
+    {"id": "n11", "name": "n11", "official_domains": ["n11.com"], "keywords": [{"text": "n11", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "sahibinden", "name": "sahibinden.com", "official_domains": ["sahibinden.com"], "keywords": [{"text": "sahibinden", "mode": "substring", "fuzzy": true}]},
+    {"id": "amazon", "name": "Amazon", "official_domains": ["amazon.com", "amazon.com.tr"], "keywords": [{"text": "amazon", "mode": "substring", "fuzzy": true}]},
+    {"id": "ciceksepeti", "name": "Çiçeksepeti", "official_domains": ["ciceksepeti.com"], "keywords": [{"text": "ciceksepeti", "mode": "substring", "fuzzy": true}]},
+    {"id": "yemeksepeti", "name": "Yemeksepeti", "official_domains": ["yemeksepeti.com"], "keywords": [{"text": "yemeksepeti", "mode": "substring", "fuzzy": true}]},
+    {"id": "getir", "name": "Getir", "official_domains": ["getir.com"], "keywords": [{"text": "getir", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "turkcell", "name": "Turkcell", "official_domains": ["turkcell.com.tr", "superonline.net"], "keywords": [{"text": "turkcell", "mode": "substring", "fuzzy": true}]},
+    {"id": "vodafone", "name": "Vodafone", "official_domains": ["vodafone.com.tr"], "keywords": [{"text": "vodafone", "mode": "substring", "fuzzy": true}]},
+    {"id": "turktelekom", "name": "Türk Telekom", "official_domains": ["turktelekom.com.tr"], "keywords": [{"text": "turktelekom", "mode": "substring", "fuzzy": true}]},
+    {"id": "istanbulkart", "name": "İstanbulkart", "official_domains": ["istanbulkart.istanbul"], "keywords": [{"text": "istanbulkart", "mode": "substring", "fuzzy": true}]},
+    {"id": "thy", "name": "Türk Hava Yolları", "official_domains": ["turkishairlines.com", "thy.com"], "keywords": [{"text": "thy", "mode": "exact_token", "fuzzy": false}, {"text": "turkishairlines", "mode": "substring", "fuzzy": true}]},
+    {"id": "btcturk", "name": "BtcTurk", "official_domains": ["btcturk.com"], "keywords": [{"text": "btcturk", "mode": "substring", "fuzzy": true}]},
+    {"id": "google", "name": "Google", "official_domains": ["google.com", "google.com.tr", "youtube.com", "gmail.com"], "keywords": [{"text": "google", "mode": "substring", "fuzzy": true}, {"text": "gmail", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "microsoft", "name": "Microsoft", "official_domains": ["microsoft.com", "live.com", "outlook.com", "office.com", "microsoftonline.com"], "keywords": [{"text": "microsoft", "mode": "substring", "fuzzy": true}, {"text": "outlook", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "apple", "name": "Apple", "official_domains": ["apple.com", "icloud.com"], "keywords": [{"text": "apple", "mode": "exact_token", "fuzzy": false}, {"text": "icloud", "mode": "substring", "fuzzy": false}]},
+    {"id": "netflix", "name": "Netflix", "official_domains": ["netflix.com"], "keywords": [{"text": "netflix", "mode": "substring", "fuzzy": true}]},
+    {"id": "paypal", "name": "PayPal", "official_domains": ["paypal.com"], "keywords": [{"text": "paypal", "mode": "substring", "fuzzy": true}]},
+    {"id": "facebook", "name": "Facebook", "official_domains": ["facebook.com"], "keywords": [{"text": "facebook", "mode": "substring", "fuzzy": true}]},
+    {"id": "instagram", "name": "Instagram", "official_domains": ["instagram.com"], "keywords": [{"text": "instagram", "mode": "substring", "fuzzy": true}]},
+    {"id": "whatsapp", "name": "WhatsApp", "official_domains": ["whatsapp.com", "whatsapp.net"], "keywords": [{"text": "whatsapp", "mode": "substring", "fuzzy": true}]},
+    {"id": "binance", "name": "Binance", "official_domains": ["binance.com"], "keywords": [{"text": "binance", "mode": "substring", "fuzzy": false}]},
+    {"id": "steam", "name": "Steam", "official_domains": ["steampowered.com", "steamcommunity.com"], "keywords": [{"text": "steampowered", "mode": "substring", "fuzzy": true}, {"text": "steamcommunity", "mode": "substring", "fuzzy": true}]},
+    {"id": "dhl", "name": "DHL", "official_domains": ["dhl.com"], "keywords": [{"text": "dhl", "mode": "exact_token", "fuzzy": false}]}
   ]
 }

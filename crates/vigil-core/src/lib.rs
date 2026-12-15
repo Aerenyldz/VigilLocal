@@ -3,3 +3,5 @@ pub mod vault;
 pub use vault::Vault;
 pub mod url_parse;
 pub mod allowlist;
+pub mod scoring;
+pub mod lexical;
