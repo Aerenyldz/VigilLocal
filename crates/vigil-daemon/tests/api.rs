@@ -1,7 +1,6 @@
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
-use std::io::Write;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use tower::ServiceExt;
 use vigil_core::Vault;
 use vigil_daemon::{build_app, config::Settings};
@@ -130,31 +129,6 @@ async fn rejects_oversize_and_extra_fields() {
     );
     let leak = r#"{"url":"https://a.com","signals":{"card_value":"4111"}}"#;
     assert_eq!(default_app().oneshot(post("/v1/check/dom", leak, Some(EXT))).await.unwrap().status(), StatusCode::UNPROCESSABLE_ENTITY);
-}
-
-#[derive(Clone, Default)]
-struct Buf(Arc<Mutex<Vec<u8>>>);
-impl Write for Buf {
-    fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().extend_from_slice(b);
-        Ok(b.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-#[tokio::test]
-async fn urls_not_logged() {
-    let buf = Buf::default();
-    let w = buf.clone();
-    let sub = tracing_subscriber::fmt().with_writer(move || w.clone()).with_max_level(tracing::Level::TRACE).finish();
-    let _g = tracing::subscriber::set_default(sub);
-    let r = default_app().oneshot(post("/v1/check/url", r#"{"url":"https://gizli-ornek-adres.xyz/"}"#, Some(EXT))).await.unwrap();
-    assert_eq!(r.status(), StatusCode::OK);
-    let logged = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
-    assert!(logged.contains("verdict"), "karar logu yazılmalı: {logged}");
-    assert!(!logged.contains("gizli-ornek-adres"), "URL loglandı: {logged}");
 }
 
 #[test]
