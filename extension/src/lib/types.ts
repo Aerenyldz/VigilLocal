@@ -1,0 +1,26 @@
+export type VerdictKind = "ALLOW" | "WARN" | "BLOCK";
+
+export interface Verdict {
+  verdict: VerdictKind;
+  score: number;
+  reasons: string[];
+  host: string;
+  registrable_domain: string;
+  matched_brand: string | null;
+  source: "daemon" | "offline";
+}
+
+/** Yalnızca evet/hayır bayrakları ve marka id'leri — alan değerleri asla. */
+export interface DomSignals {
+  has_card_field: boolean;
+  has_cvv_field: boolean;
+  has_expiry_field: boolean;
+  has_tckn_field: boolean;
+  has_sms_code_field: boolean;
+  has_password_field: boolean;
+  form_action_external: boolean;
+  is_https: boolean;
+  brand_hits: string[];
+}
+
+export type FieldKind = "CARD" | "CVV" | "EXPIRY" | "TCKN" | "SMS_CODE" | "PASSWORD";

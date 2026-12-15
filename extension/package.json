@@ -1,0 +1,21 @@
+{
+  "name": "vigillocal-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm": "wasm-pack build ../crates/vigil-wasm --target web --out-dir ../../extension/src/wasm --release --no-pack",
+    "gen": "node scripts/gen_tranco.mjs",
+    "build": "npm run wasm && npm run gen && vite build && vite build -c vite.content.config.ts",
+    "test": "npm run gen && vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
