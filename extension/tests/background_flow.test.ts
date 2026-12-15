@@ -86,3 +86,10 @@ test("LEAVE_PAGE goes back in the sender tab", async () => {
   await handleMessage({ type: "LEAVE_PAGE" }, { tab: { id: 6 } } as any);
   expect(fake.tabs.goBack).toHaveBeenCalledWith(6);
 });
+
+test("GET_TAB_STATE ignores a verdict that belongs to another host in the same tab", async () => {
+  await state.setDaemonUp(false);
+  await handleNavigation(11, "https://edevlet-odeme.com/", "navigation");
+  const s = (await handleMessage({ type: "GET_TAB_STATE" }, { tab: { id: 11 }, url: "https://example.com/", frameId: 0 } as any)) as any;
+  expect(s).toMatchObject({ verdict: null, urlScore: 0, reasons: [] });
+});

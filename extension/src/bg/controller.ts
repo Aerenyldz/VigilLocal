@@ -69,8 +69,12 @@ export async function handleMessage(msg: Msg, sender: Sender): Promise<unknown> 
 
     case "GET_TAB_STATE": {
       if (tabId === undefined) return null;
-      const ts = await state.getTabState(tabId);
       const domain = domainOf(sender.url);
+      // Aynı sekmede önceki sitenin kararı yeni siteye taşınmasın.
+      let ts = await state.getTabState(tabId);
+      let senderHost = "";
+      try { senderHost = new URL(sender.url ?? "").hostname; } catch { /* yoksay */ }
+      if (ts && ts.host !== senderHost) ts = null;
       return {
         trusted: await isTrustedOrException(sender.url),
         passed: !!domain && ((await state.hasPass(tabId, domain)) || (await state.isException(domain))),
