@@ -7,7 +7,7 @@
     "wasm": "wasm-pack build ../crates/vigil-wasm --target web --out-dir ../../extension/src/wasm --release --no-pack",
     "gen": "node scripts/gen_tranco.mjs",
     "build": "npm run wasm && npm run gen && vite build && vite build -c vite.content.config.ts",
-    "test": "npm run gen && vitest run",
+    "test": "npm run gen && node scripts/ensure_wasm.mjs && vitest run",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
