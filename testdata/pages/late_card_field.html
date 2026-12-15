@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Küçük Dükkan - Adım adım ödeme</title></head>
+<body><p style="background:#eee;padding:6px;font:12px monospace">VigilLocal yerel deneme sayfası — gerçek bir site değildir, girilen hiçbir şey gönderilmez.</p>
+<h1>Ödeme (2 saniye sonra kart alanı gelir)</h1>
+<form id="f" action="#" onsubmit="return false"></form>
+<script>
+  setTimeout(() => {
+    const f = document.getElementById("f");
+    f.innerHTML = '<label for="kn">Kart Numarası</label> <input id="kn" autocomplete="cc-number"> <button>Öde</button>';
+  }, 2000);
+</script></body></html>

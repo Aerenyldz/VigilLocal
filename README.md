@@ -4,6 +4,71 @@ Türkiye odaklı, %100 yerel çalışan oltalama (phishing) ve sahte ödeme sayf
 Hiçbir URL, sayfa içeriği veya kullanıcı girdisi cihazdan dışarı çıkmaz.
 
 - Yol haritası: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Mimari: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/API.md](docs/API.md) · Tehdit modeli: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)
 - Faz 0+1 tasarımı: [docs/superpowers/specs/2026-12-15-vigillocal-faz0-1-design.md](docs/superpowers/specs/2026-12-15-vigillocal-faz0-1-design.md)
 
-Kurulum ve çalıştırma adımları Faz 1 tamamlanınca bu dosyaya eklenecek.
+## Parçalar
+| Klasör | Ne yapar? |
+|---|---|
+| `crates/vigil-core` | Analiz çekirdeği (Rust). Kurallar, skor ve gerekçeler burada. Ağa erişimi yok. |
+| `crates/vigil-daemon` | Bilgisayarda çalışan yerel motor. Yalnızca `127.0.0.1:8765` adresini dinler. |
+| `crates/vigil-wasm` | Aynı çekirdeğin tarayıcı sürümü. Motor kapalıyken eklenti bunu kullanır. |
+| `extension/` | Chrome/Edge eklentisi: gezinme kontrolü, engel sayfası, sarı uyarı şeridi ve canlı form kalkanı. |
+| `brand-vault/` | Resmi kurum/banka domainleri, markalar ve Türkçe gerekçe metinleri. |
+
+## Kurulum (geliştirici)
+Gerekenler: Rust (stable), `wasm-pack`, Node 24, Python 3.11 (yalnızca araçlar için).
+
+```powershell
+cargo build --release -p vigil-daemon
+```
+```powershell
+cd extension; npm install; npm run build
+```
+
+## Çalıştırma
+1. Yerel motoru başlat (repo kökünden):
+   ```powershell
+   cargo run --release -p vigil-daemon
+   ```
+2. Chrome veya Edge'de `chrome://extensions` (Edge: `edge://extensions`) sayfasını aç. **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle** ile `extension/dist` klasörünü seç.
+3. İsteğe bağlı: eklenti ID'sini motora sabitle (yalnızca bu eklenti erişebilsin):
+   ```powershell
+   $env:VIGIL_ALLOWED_EXTENSION_IDS = "<eklenti-id>"; cargo run --release -p vigil-daemon
+   ```
+
+### İsteğe bağlı: Tranco popüler site listesi
+Popüler sitelerin daha hızlı "güvenli" sayılması için **tek seferlik** indirme yapılır (tranco-list.eu). Liste yalnızca `brand-vault/tranco/` altına yazılır; çalışma anında ağa çıkılmaz.
+```powershell
+py -3.11 tools/fetch_tranco.py
+```
+Ardından eklentiyi yeniden derle (`npm run build`) ve motoru yeniden başlat.
+
+## Testler
+```powershell
+cargo test --workspace
+```
+```powershell
+wasm-pack test --node crates/vigil-wasm
+```
+```powershell
+cd extension; npm test; npx tsc --noEmit
+```
+```powershell
+cd tools; py -3.11 -m unittest test_fetch_tranco
+```
+
+## Uçtan uca deneme (elle)
+Chrome, `*.localhost` ile biten her adresi bu bilgisayara yönlendirir. Sahte sayfaları yerelde aç:
+```powershell
+py -3.11 -m http.server 8000 --bind 127.0.0.1 --directory testdata/pages
+```
+
+| # | Adres | Beklenen |
+|---|---|---|
+| 1 | `http://hgs.ptt.gov.tr.odeme-panel.localhost:8000/fake_hgs.html` | Kırmızı engel sayfası |
+| 2 | `http://ziraat-giris.localhost:8000/fake_bank_login.html` | Sarı şerit; T.C. kimlik veya şifre alanına tıklayınca kırmızı kalkan |
+| 3 | `http://kucukforum.localhost:8000/plain_forum_login.html` | Şifre alanında **sessiz** |
+| 4 | `http://kucukdukkan.localhost:8000/card_shop.html` | Kart alanında kırmızı kalkan; "devam et" sonrası 30 dk sessiz |
+| 5 | `http://kucukdukkan.localhost:8000/late_card_field.html` | 2 sn sonra gelen kart alanında kalkan |
+| 6 | Motoru kapat, 1 dk bekle, 1. adresi tekrar aç | Rozet "OFF", sayfa çevrimdışı çekirdekle yine engellenir |
