@@ -120,3 +120,36 @@ test("submit with sensitive field on untrusted site is blocked", async () => {
   expect(ev.defaultPrevented).toBe(true);
   expect(shieldRoot()?.textContent).toContain("DUR!");
 });
+
+test("TAB_STATE push turns on the warn banner and the submit lock", async () => {
+  const onWarn = vi.fn();
+  const h = installShield(document, { ...deps(), onWarn });
+  handle = h;
+  await vi.advanceTimersByTimeAsync(10);
+  h.applyTabState({ trusted: false, passed: false, urlScore: 0.62, verdict: "WARN", reasons: ["BRAND_IMPERSONATION:edevlet"] });
+  expect(onWarn).toHaveBeenCalledTimes(1);
+  expect(onWarn.mock.calls[0][0][0]).toContain("e-Devlet");
+  document.body.innerHTML = `<form><input type="password" name="p"></form>`;
+  const ev = new Event("submit", { bubbles: true, cancelable: true });
+  document.querySelector("form")!.dispatchEvent(ev);
+  expect(ev.defaultPrevented).toBe(true);
+});
+
+test("card field inside shadow DOM is shielded on focus", async () => {
+  handle = installShield(document, deps());
+  await vi.advanceTimersByTimeAsync(10);
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const inner = host.attachShadow({ mode: "open" });
+  inner.innerHTML = `<input autocomplete="cc-number">`;
+  inner.querySelector("input")!.dispatchEvent(new FocusEvent("focusin", { bubbles: true, composed: true }));
+  expect(shieldRoot()?.textContent).toContain("DUR!");
+});
+
+test("about:blank and srcdoc frames use their inherited origin", async () => {
+  const { effectiveFrameUrl } = await import("../src/shield/shield");
+  expect(effectiveFrameUrl("about:blank", "https://www.garantibbva.com.tr")).toBe("https://www.garantibbva.com.tr/");
+  expect(effectiveFrameUrl("about:srcdoc", "https://kucuk.com")).toBe("https://kucuk.com/");
+  expect(effectiveFrameUrl("about:blank", "null")).toBe("about:blank");
+  expect(effectiveFrameUrl("https://a.com/x?y=1", "https://a.com")).toBe("https://a.com/x?y=1");
+});

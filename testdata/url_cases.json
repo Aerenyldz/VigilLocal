@@ -50,6 +50,16 @@
     {"url": "https://sgk-emeklı-odeme.com/", "expect": "WARN", "must_include": ["BRAND_IMPERSONATION:sgk", "SCAM_KEYWORD:odeme", "IDN_DOMAIN"], "needs_tranco": false},
     {"url": "https://pttavm.com/", "expect": "ALLOW", "must_include": ["ALLOWLISTED"], "needs_tranco": false},
     {"url": "https://amazon-prime-odeme.top/", "expect": "BLOCK", "must_include": ["BRAND_IMPERSONATION:amazon", "SCAM_KEYWORD:odeme"], "needs_tranco": false},
-    {"url": "https://www.ornek-populer-site.com/", "expect": "ALLOW", "must_include": ["ALLOWLISTED:tranco"], "needs_tranco": true}
+    {"url": "https://www.ornek-populer-site.com/", "expect": "ALLOW", "must_include": ["ALLOWLISTED:tranco"], "needs_tranco": true},
+    {"url": "https://zíraat-giris.com/", "expect": "BLOCK", "must_include": ["BRAND_LOOKALIKE:ziraat"], "needs_tranco": false},
+    {"url": "https://turkíye.gov.tr.giris.com/", "expect": "BLOCK", "must_include": ["BRAND_LOOKALIKE:edevlet"], "needs_tranco": false},
+    {"url": "https://ptť-odeme.com/", "expect": "BLOCK", "must_include": ["BRAND_LOOKALIKE:ptt", "SCAM_KEYWORD:odeme"], "needs_tranco": false},
+    {"url": "https://garantİ-giris.com/", "expect": "BLOCK", "must_include": ["BRAND_LOOKALIKE:garanti"], "needs_tranco": false},
+    {"url": "https://türkiye-haber.com/", "expect": "ALLOW", "must_include": ["IDN_DOMAIN"], "needs_tranco": false},
+    {"url": "https://forms.office.com/r/abc", "expect": "ALLOW", "must_include": ["HOSTED_ON_SHARED_PLATFORM"], "needs_tranco": false},
+    {"url": "https://script.google.com/macros/s/x/exec", "expect": "ALLOW", "must_include": ["HOSTED_ON_SHARED_PLATFORM"], "needs_tranco": false},
+    {"url": "https://firebasestorage.googleapis.com/v0/b/x/o/login.html", "expect": "ALLOW", "must_include": ["HOSTED_ON_SHARED_PLATFORM"], "needs_tranco": false},
+    {"url": "https://abc.ipfs.dweb.link/", "expect": "ALLOW", "must_include": ["HOSTED_ON_SHARED_PLATFORM"], "needs_tranco": false},
+    {"url": "https://1drv.ms/u/s!abc", "expect": "ALLOW", "must_include": ["URL_SHORTENER"], "needs_tranco": false}
   ]
 }

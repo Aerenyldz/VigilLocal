@@ -61,11 +61,23 @@ export function classifyValue(value: string): "CARD" | "TCKN" | null {
   return null;
 }
 
+/** Alt bilgi/menü/buton içindeki ya da başka siteye giden linkteki öğeler (sosyal medya ikonları) marka sayılmaz. */
+function isDecorative(el: Element, doc: Document): boolean {
+  if (el.closest("footer, nav, button")) return true;
+  const link = el.closest("a[href]");
+  if (!link) return false;
+  try {
+    return new URL(link.getAttribute("href") ?? "", doc.baseURI).hostname !== new URL(doc.baseURI).hostname;
+  } catch {
+    return false;
+  }
+}
+
 /** Sayfa başlığı, başlıklar ve görsel açıklamalarında geçen marka id'leri (en fazla 20). */
 export function findBrandHits(doc: Document): string[] {
   const pieces: string[] = [doc.title];
   let total = doc.title.length;
-  const els = doc.querySelectorAll("h1, h2, h3, img[alt], img[title]");
+  const els = Array.from(doc.querySelectorAll("h1, h2, h3, img[alt], img[title]")).filter((el) => !isDecorative(el, doc));
   for (let i = 0; i < els.length && i < MAX_BRAND_ELEMENTS && total < MAX_BRAND_CHARS; i++) {
     const el = els[i];
     const t = el instanceof HTMLImageElement ? `${el.alt} ${el.title}` : el.textContent ?? "";

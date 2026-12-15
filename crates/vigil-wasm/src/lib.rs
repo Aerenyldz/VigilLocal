@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use std::cell::RefCell;
-use vigil_core::allowlist::match_allowlist;
+use vigil_core::allowlist::is_trusted;
 use vigil_core::lexical::analyze_url;
 use vigil_core::url_parse::parse_url;
 use vigil_core::Vault;
@@ -32,10 +32,10 @@ pub fn check_url(url: &str) -> JsValue {
     })
 }
 
-/// Adres güvenilir listede mi (resmi kurum, banka, ödeme altyapısı, popüler site)?
+/// Adres güvenilir mi: resmi kurum, banka, ödeme altyapısı, popüler site ya da bu bilgisayar/yerel ağ?
 #[wasm_bindgen]
 pub fn is_trusted_host(url: &str) -> bool {
-    VAULT.with(|v| parse_url(url).map(|p| match_allowlist(&p, &v.borrow()).is_some()).unwrap_or(false))
+    VAULT.with(|v| parse_url(url).map(|p| is_trusted(&p, &v.borrow())).unwrap_or(false))
 }
 
 #[wasm_bindgen]

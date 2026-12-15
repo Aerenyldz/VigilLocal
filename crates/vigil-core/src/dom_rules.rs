@@ -95,10 +95,12 @@ pub fn dom_signals(p: &ParsedUrl, s: &DomSignals, v: &Vault) -> Vec<Signal> {
 /// URL ve sayfa sinyallerini tek kararda birleştirir. Allowlist'teki domainlerde DOM skorlanmaz.
 pub fn analyze_dom(url: &str, s: &DomSignals, v: &Vault) -> Option<Verdict> {
     let p = parse_url(url)?;
-    if !p.is_local {
-        if let Some(src) = match_allowlist(&p, v) {
-            return Some(allow_verdict(&p, src));
-        }
+    // Yerel geliştirme sunucuları ve modem/router arayüzleri sayfa içeriğine göre puanlanmaz (spec §6.3 m.3).
+    if p.is_local {
+        return Some(make_verdict(&p, vec![], None));
+    }
+    if let Some(src) = match_allowlist(&p, v) {
+        return Some(allow_verdict(&p, src));
     }
     let (mut signals, brand) = url_signals(&p, v);
     signals.extend(dom_signals(&p, s, v));

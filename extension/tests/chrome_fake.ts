@@ -25,7 +25,7 @@ export function installChromeFake() {
     runtime: { id: "x".repeat(32), getURL: (p: string) => `chrome-extension://${"a".repeat(32)}/${p}`,
       onMessage: event(), onStartup: event(), onInstalled: event(), sendMessage: vi.fn(async (_m: unknown) => null) },
     storage: { session: area(), local: area() },
-    tabs: { update: vi.fn(async (_tabId: number, _props: { url: string }) => ({})), goBack: vi.fn(async () => {}), query: vi.fn(async (_q: unknown) => [{ id: 1, url: "https://edevlet-odeme.com/" }]), onRemoved: event() },
+    tabs: { update: vi.fn(async (_tabId: number, _props: { url: string }) => ({})), goBack: vi.fn(async () => {}), sendMessage: vi.fn(async (_tabId: number, _m: unknown) => undefined), query: vi.fn(async (_q: unknown) => [{ id: 1, url: "https://edevlet-odeme.com/" }]), onRemoved: event() },
     action: { setBadgeText: vi.fn(async () => {}), setBadgeBackgroundColor: vi.fn(async () => {}), setTitle: vi.fn(async () => {}) },
     webNavigation: { onBeforeNavigate: event(), onCommitted: event() },
     alarms: { create: vi.fn(), onAlarm: event() },

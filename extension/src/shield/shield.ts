@@ -6,6 +6,8 @@ import { classifyField, classifyValue, collectSignals, findBrandHits } from "./f
 import { shouldShield } from "./policy";
 
 export interface TabState {
+  /** Kararın ait olduğu host; farklı bir sayfaya ait itme mesajları yok sayılır. */
+  host?: string;
   trusted: boolean;
   passed: boolean;
   urlScore: number;
@@ -22,6 +24,20 @@ export interface ShieldDeps {
 
 const SCAN_DEBOUNCE_MS = 500;
 
+const normHost = (h: string) => h.toLowerCase().replace(/\.$/, "");
+
+/** about:blank / srcdoc çerçeveleri üst sayfanın kökenini miras alır; güven kararı o kökene göre verilir. */
+export function effectiveFrameUrl(href: string, origin: string): string {
+  if (/^https?:/i.test(href)) return href;
+  if (origin && origin !== "null") return `${origin}/`;
+  return href;
+}
+
+/** Shadow DOM içindeki alanlar için olayın gerçek hedefi. */
+function realTarget(e: Event): EventTarget | null {
+  return (e.composedPath?.()[0] as EventTarget | undefined) ?? e.target;
+}
+
 function shieldReason(kind: FieldKind, brandHits: string[]): string | null {
   switch (kind) {
     case "CARD": case "CVV": case "EXPIRY": return "CARD_FORM_ON_UNTRUSTED_DOMAIN";
@@ -35,7 +51,7 @@ function anySensitive(s: DomSignals): boolean {
   return s.has_card_field || s.has_cvv_field || s.has_expiry_field || s.has_tckn_field || s.has_sms_code_field || s.has_password_field;
 }
 
-export function installShield(doc: Document, deps: ShieldDeps): { dispose(): void } {
+export function installShield(doc: Document, deps: ShieldDeps): { dispose(): void; applyTabState(s: TabState): void } {
   // Güven bilgisi gelene kadar çerçeve güvenilmeyen sayılır (fail-safe).
   const st = { trusted: false, passed: false, urlScore: 0, warnLocked: false, tabReasons: [] as string[] };
   let overlayOpen = false;
@@ -44,19 +60,24 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
   let host = "";
   try { host = new URL(deps.pageUrl).hostname; } catch { /* yoksay */ }
 
-  deps.send({ type: "IS_TRUSTED", url: deps.pageUrl }).then((t) => { st.trusted = t === true; }).catch(() => {});
-  if (deps.isTop) {
-    deps.send({ type: "GET_TAB_STATE" }).then((raw) => {
-      const s = raw as TabState | undefined;
-      if (!s) return;
-      st.passed = !!s.passed;
-      st.urlScore = s.urlScore ?? 0;
-      st.tabReasons = s.reasons ?? [];
-      if (s.verdict === "WARN" && !s.passed) {
-        st.warnLocked = true;
+  let warnShown = false;
+  const applyTabState = (s: TabState | undefined | null) => {
+    if (!s || (s.host && normHost(s.host) !== normHost(host))) return;
+    st.passed = st.passed || !!s.passed;
+    st.urlScore = Math.max(st.urlScore, s.urlScore ?? 0);
+    if (s.reasons?.length) st.tabReasons = s.reasons;
+    if (s.verdict === "WARN" && !st.passed) {
+      st.warnLocked = true;
+      if (!warnShown) {
+        warnShown = true;
         deps.onWarn?.(renderReasons(st.tabReasons, host));
       }
-    }).catch(() => {});
+    }
+  };
+
+  deps.send({ type: "IS_TRUSTED", url: deps.pageUrl }).then((t) => { st.trusted = t === true; }).catch(() => {});
+  if (deps.isTop) {
+    deps.send({ type: "GET_TAB_STATE" }).then((raw) => applyTabState(raw as TabState | undefined)).catch(() => {});
   }
 
   const ctx = (kind: FieldKind) => ({
@@ -88,7 +109,7 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
   };
 
   const onFocus = (e: Event) => {
-    const t = e.target as Element | null;
+    const t = realTarget(e) as Element | null;
     if (!t || st.trusted) return;
     const kind = classifyField(t);
     if (kind && shouldShield(kind, ctx(kind))) {
@@ -98,7 +119,7 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
   };
 
   const onInput = (e: Event) => {
-    const t = e.target;
+    const t = realTarget(e);
     if (st.trusted || !(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement)) return;
     const kind = classifyValue(t.value);
     if (kind && shouldShield(kind, ctx(kind))) {
@@ -146,6 +167,7 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
   else scheduleScan();
 
   return {
+    applyTabState,
     dispose() {
       doc.removeEventListener("focusin", onFocus, true);
       doc.removeEventListener("input", onInput, true);

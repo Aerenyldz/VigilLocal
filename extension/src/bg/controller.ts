@@ -8,6 +8,8 @@ type Sender = chrome.runtime.MessageSender;
 type Msg = { type: string; [k: string]: unknown };
 
 const extPrefix = () => chrome.runtime.getURL("");
+/** Sekme başına gezinme sırası: daha eski (yavaş) bir sonucun yenisinin üstüne yazmasını önler. */
+const navSeq = new Map<number, number>();
 const isWebUrl = (url: string) => /^https?:\/\//i.test(url) && !url.startsWith(extPrefix());
 const domainOf = (url: string | undefined) => (url ? checkUrlOffline(url)?.registrable_domain ?? null : null);
 
@@ -36,8 +38,12 @@ export async function handleNavigation(tabId: number, url: string, source: "navi
   if (!isWebUrl(url)) return;
   const offline = checkUrlOffline(url);
   if (!offline) return;
+  const seq = (navSeq.get(tabId) ?? 0) + 1;
+  navSeq.set(tabId, seq);
+  const stale = () => navSeq.get(tabId) !== seq;
   const domain = offline.registrable_domain;
   if ((await state.isException(domain)) || (await state.hasPass(tabId, domain))) {
+    if (stale()) return;
     await state.setTabState(tabId, { ...record(url, offline), verdict: "ALLOW", score: 0, reasons: [] });
     await setBadge(tabId, "ALLOW");
     return;
@@ -48,17 +54,26 @@ export async function handleNavigation(tabId: number, url: string, source: "navi
     if (fromDaemon) await state.cacheSet(url, fromDaemon);
     v = fromDaemon ?? offline;
   }
+  if (stale()) return;
   await state.setTabState(tabId, record(url, v));
   await setBadge(tabId, v.verdict);
   if (v.verdict === "BLOCK") await block(tabId, url, v);
+  else if (v.verdict === "WARN") pushTabState(tabId, record(url, v), v.score);
+}
+
+/** WARN kararını sayfadaki içerik betiğine iletir (betik kararı ilk sorduğunda henüz hazır olmayabilir). */
+function pushTabState(tabId: number, rec: state.TabRecord, urlScore: number): void {
+  const msg = { type: "TAB_STATE", state: { host: rec.host, trusted: false, passed: false, urlScore, verdict: rec.verdict, reasons: rec.reasons } };
+  void Promise.resolve(chrome.tabs.sendMessage(tabId, msg)).catch(() => {});
 }
 
 /** Yönlendirme sonrası nihai adres başka bir host'a gittiyse yeniden kontrol. */
 export async function handleCommitted(tabId: number, url: string): Promise<void> {
   if (!isWebUrl(url)) return;
   const prev = await state.getTabState(tabId);
-  const host = new URL(url).hostname;
-  if (prev && prev.host !== host) await handleNavigation(tabId, url, "redirect");
+  const host = checkUrlOffline(url)?.host;
+  // Önceki durum yoksa (yavaş daemon, uyanan service worker) da nihai adres mutlaka kontrol edilir.
+  if (!prev || prev.host !== host) await handleNavigation(tabId, url, "redirect");
 }
 
 export async function handleMessage(msg: Msg, sender: Sender): Promise<unknown> {
@@ -69,12 +84,11 @@ export async function handleMessage(msg: Msg, sender: Sender): Promise<unknown> 
 
     case "GET_TAB_STATE": {
       if (tabId === undefined) return null;
-      const domain = domainOf(sender.url);
-      // Aynı sekmede önceki sitenin kararı yeni siteye taşınmasın.
-      let ts = await state.getTabState(tabId);
-      let senderHost = "";
-      try { senderHost = new URL(sender.url ?? "").hostname; } catch { /* yoksay */ }
-      if (ts && ts.host !== senderHost) ts = null;
+      const offline = sender.url ? checkUrlOffline(sender.url) : null;
+      const domain = offline?.registrable_domain ?? null;
+      // Aynı sekmede önceki sitenin kararı yeni siteye taşınmasın; henüz karar yoksa çevrimdışı çekirdeğe sor.
+      let ts: { host: string; score: number; verdict: VerdictKind; reasons: string[] } | null = await state.getTabState(tabId);
+      if (!ts || ts.host !== offline?.host) ts = offline;
       return {
         trusted: await isTrustedOrException(sender.url),
         passed: !!domain && ((await state.hasPass(tabId, domain)) || (await state.isException(domain))),
@@ -96,6 +110,9 @@ export async function handleMessage(msg: Msg, sender: Sender): Promise<unknown> 
       if (!prev || rank[v.verdict] > rank[prev.verdict]) {
         await state.setTabState(tabId, record(url, v));
         await setBadge(tabId, v.verdict);
+        // Şifre kalkanı yalnızca adres skoruna bakar; sayfa (DOM) skoru urlScore olarak gönderilmez.
+        const urlScore = prev && prev.host === v.host ? prev.score : 0;
+        if (v.verdict === "WARN") pushTabState(tabId, record(url, v), urlScore);
       }
       if (v.verdict === "BLOCK") await block(tabId, url, v);
       return null;

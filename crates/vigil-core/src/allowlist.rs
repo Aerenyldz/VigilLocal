@@ -54,3 +54,9 @@ pub fn match_allowlist(p: &ParsedUrl, v: &Vault) -> Option<AllowSource> {
     }
     None
 }
+
+/// Form kalkanı ve sayfa analizi açısından güvenilir mi: allowlist veya bu bilgisayar/yerel ağ
+/// (localhost, 127.0.0.0/8, 192.168.x.x …). `*.localhost` adları yerel sayılmaz.
+pub fn is_trusted(p: &ParsedUrl, v: &Vault) -> bool {
+    p.is_local || match_allowlist(p, v).is_some()
+}

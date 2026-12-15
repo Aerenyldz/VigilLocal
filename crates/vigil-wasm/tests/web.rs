@@ -26,3 +26,10 @@ fn js_sys_get(obj: &wasm_bindgen::JsValue, key: &str) -> String {
     let v: serde_json::Value = serde_wasm_bindgen::from_value(obj.clone()).unwrap();
     v[key].as_str().unwrap().to_string()
 }
+
+#[wasm_bindgen_test]
+fn local_dev_and_router_pages_are_trusted() {
+    assert!(vigil_wasm::is_trusted_host("http://localhost:5173/checkout"));
+    assert!(vigil_wasm::is_trusted_host("http://192.168.1.1/"));
+    assert!(!vigil_wasm::is_trusted_host("http://kucukdukkan.localhost:8000/"));
+}

@@ -64,11 +64,13 @@ Chrome, `*.localhost` ile biten her adresi bu bilgisayara yönlendirir. Sahte sa
 py -3.11 -m http.server 8000 --bind 127.0.0.1 --directory testdata/pages
 ```
 
-| # | Adres | Beklenen |
-|---|---|---|
-| 1 | `http://hgs.ptt.gov.tr.odeme-panel.localhost:8000/fake_hgs.html` | Kırmızı engel sayfası |
-| 2 | `http://ziraat-giris.localhost:8000/fake_bank_login.html` | Sarı şerit; T.C. kimlik veya şifre alanına tıklayınca kırmızı kalkan |
-| 3 | `http://kucukforum.localhost:8000/plain_forum_login.html` | Şifre alanında **sessiz** |
-| 4 | `http://kucukdukkan.localhost:8000/card_shop.html` | Kart alanında kırmızı kalkan; "devam et" sonrası 30 dk sessiz |
-| 5 | `http://kucukdukkan.localhost:8000/late_card_field.html` | 2 sn sonra gelen kart alanında kalkan |
-| 6 | Motoru kapat, 1 dk bekle, 1. adresi tekrar aç | Rozet "OFF", sayfa çevrimdışı çekirdekle yine engellenir |
+Not: Test sayfaları `http` ile açılır. Motor açıkken hassas form içeren sayfalar "şifreli olmayan bağlantıda hassas form" sinyali de alır, bu yüzden bazıları doğrudan engellenir. Form kalkanını tek başına görmek için 4. ve 5. satırları **motor kapalıyken** dene.
+
+| # | Adres | Motor açık | Motor kapalı |
+|---|---|---|---|
+| 1 | `http://hgs.ptt.gov.tr.odeme-panel.localhost:8000/fake_hgs.html` | Kırmızı engel sayfası | Kırmızı engel sayfası (çevrimdışı çekirdek) |
+| 2 | `http://ziraat-giris.localhost:8000/fake_bank_login.html` | Önce sarı şerit; sayfa analizi bitince (<1 sn) engel sayfası. Daha önce T.C. kimlik alanına tıklanırsa kırmızı kalkan | Sarı şerit; T.C. kimlik veya şifre alanında kırmızı kalkan |
+| 3 | `http://kucukforum.localhost:8000/plain_forum_login.html` | Sarı şerit (şifre, şifresiz bağlantıda); şifre alanında kalkan **yok**; "Giriş" kilitli | Hiçbir uyarı yok |
+| 4 | `http://kucukdukkan.localhost:8000/card_shop.html` | Engel sayfası (http üzerinde kart formu) | Kart alanında kırmızı kalkan; "devam et" sonrası aynı sekmede 30 dk sessiz |
+| 5 | `http://kucukdukkan.localhost:8000/late_card_field.html` | 2 sn sonra alan gelince engel sayfası | 2 sn sonra gelen kart alanında kırmızı kalkan |
+| 6 | Motoru kapat, 1 dk bekle | Rozet "OFF" | — |

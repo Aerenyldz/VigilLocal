@@ -73,3 +73,15 @@ describe("page signals", () => {
     expect(JSON.stringify(s)).not.toContain("4111");
   });
 });
+
+describe("brand hits ignore decorative social icons", () => {
+  test("footer, nav and off-site links are not brand hits; a same-site logo is", () => {
+    document.title = "Küçük Forum";
+    document.body.innerHTML = `
+      <header><a href="/"><img alt="Ziraat Bankası"></a></header>
+      <nav><img alt="Google"></nav>
+      <a href="https://instagram.com/forum"><img alt="Instagram"></a>
+      <footer><img alt="Facebook"><h3>WhatsApp destek</h3></footer>`;
+    expect(findBrandHits(document)).toEqual(["ziraat"]);
+  });
+});

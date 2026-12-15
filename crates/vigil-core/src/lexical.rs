@@ -4,6 +4,8 @@ use crate::allowlist::{hosting_platform_of, match_allowlist};
 use crate::scoring::{allow_verdict, make_verdict, Signal, Verdict};
 use crate::url_parse::{parse_url, ParsedUrl};
 use crate::vault::{Keyword, KeywordMode, Vault};
+use unicode_normalization::char::is_combining_mark;
+use unicode_normalization::UnicodeNormalization;
 use unicode_script::{Script, UnicodeScript};
 
 /// Türkçe ASCII katlama + küçük harf (ı→i, ş→s …). Harf hilesi sayılmaz.
@@ -12,6 +14,12 @@ pub fn fold(s: &str, v: &Vault) -> String {
         .map(|c| *v.turkish_fold.get(&c).unwrap_or(&c))
         .flat_map(char::to_lowercase)
         .collect()
+}
+
+/// Aksan ve birleşik işaretleri soyar (NFKD): zíraat → ziraat, ptť → ptt, i̇ → i.
+/// Türkçe harfler (ı ş ğ ü ö ç) bundan önce `fold` ile katlandığı için etkilenmez.
+pub fn strip_marks(s: &str) -> String {
+    s.nfkd().filter(|c| !is_combining_mark(*c)).collect()
 }
 
 /// Harf hilesi tablosuyla üretilen aday yazımlar (girdinin kendisi hariç, en fazla `cap`).
@@ -120,15 +128,34 @@ fn has_mixed_script(p: &ParsedUrl) -> bool {
     })
 }
 
+/// Harf hilesiyle üretilen alternatif host etiket kümeleri: önce aksanları soyulmuş hâl, sonra her etikette
+/// homoglyph adayları (diğer etiketler korunarak; tüm-host substring eşleşmesi için).
+fn lookalike_label_sets(labels: &[String], v: &Vault) -> Vec<Vec<String>> {
+    let stripped: Vec<String> = labels.iter().map(|l| strip_marks(l)).collect();
+    let mut sets = Vec::new();
+    if stripped != labels {
+        sets.push(stripped.clone());
+    }
+    for (i, label) in stripped.iter().enumerate() {
+        for c in homoglyph_candidates(label, v, 16) {
+            let mut set = stripped.clone();
+            set[i] = c;
+            sets.push(set);
+        }
+    }
+    sets
+}
+
+fn views_of(labels: &[String]) -> (Vec<LabelView>, String) {
+    let views: Vec<LabelView> = labels.iter().map(|l| view(l)).collect();
+    let whole = views.iter().map(|lv| lv.joined.as_str()).collect();
+    (views, whole)
+}
+
 /// Tüm markalar içinde en güçlü tek marka sinyali (LOOKALIKE > IMPERSONATION > FUZZY; eşitlikte brands.json sırası).
 fn brand_signal(p: &ParsedUrl, labels: &[String], v: &Vault) -> Option<(Signal, String)> {
-    let views: Vec<LabelView> = labels.iter().map(|l| view(l)).collect();
-    let whole: String = views.iter().map(|lv| lv.joined.as_str()).collect();
-    let candidate_views: Vec<LabelView> = labels
-        .iter()
-        .flat_map(|l| homoglyph_candidates(l, v, 16))
-        .map(|c| view(&c))
-        .collect();
+    let (views, whole) = views_of(labels);
+    let alternatives: Vec<(Vec<LabelView>, String)> = lookalike_label_sets(labels, v).iter().map(|set| views_of(set)).collect();
 
     let mut best: Option<(u8, &'static str, String)> = None;
     for brand in &v.brands {
@@ -141,7 +168,7 @@ fn brand_signal(p: &ParsedUrl, labels: &[String], v: &Vault) -> Option<(Signal, 
         } else if brand
             .keywords
             .iter()
-            .any(|k| candidate_views.iter().any(|cv| raw_match(k, std::slice::from_ref(cv), &cv.joined, &v.scam_keywords)))
+            .any(|k| alternatives.iter().any(|(av, aw)| raw_match(k, av, aw, &v.scam_keywords)))
         {
             (3, "BRAND_LOOKALIKE")
         } else if brand.keywords.iter().any(|k| fuzzy_match(k, &views)) {
@@ -191,7 +218,7 @@ pub fn url_signals(p: &ParsedUrl, v: &Vault) -> (Vec<Signal>, Option<String>) {
     if p.subdomain_labels.len() >= 4 {
         out.push(Signal::new("EXCESSIVE_SUBDOMAINS", None));
     }
-    let joined: Vec<String> = labels.iter().map(|l| l.replace('-', "")).collect();
+    let joined: Vec<String> = labels.iter().map(|l| strip_marks(l).replace('-', "")).collect();
     if let Some(kw) = v.scam_keywords.iter().find(|kw| joined.iter().any(|j| j.contains(kw.as_str()))) {
         out.push(Signal::new("SCAM_KEYWORD", Some(kw.clone())));
     }

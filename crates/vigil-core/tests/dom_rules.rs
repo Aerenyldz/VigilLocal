@@ -92,3 +92,12 @@ fn brand_hits_limits() {
     assert!(long.validate().is_err());
     assert!(sig().validate().is_ok());
 }
+
+#[test]
+fn local_dev_servers_never_scored_by_dom() {
+    for url in ["http://localhost:5173/checkout", "http://192.168.1.1/login", "http://127.0.0.1:8080/pay"] {
+        let r = run(url, DomSignals { has_card_field: true, has_password_field: true, is_https: false, ..sig() });
+        assert_eq!(r.verdict, VerdictKind::Allow, "{url}: {:?}", r.reasons);
+        assert!(r.reasons.is_empty(), "{url}: {:?}", r.reasons);
+    }
+}

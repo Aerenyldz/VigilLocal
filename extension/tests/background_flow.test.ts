@@ -91,5 +91,50 @@ test("GET_TAB_STATE ignores a verdict that belongs to another host in the same t
   await state.setDaemonUp(false);
   await handleNavigation(11, "https://edevlet-odeme.com/", "navigation");
   const s = (await handleMessage({ type: "GET_TAB_STATE" }, { tab: { id: 11 }, url: "https://example.com/", frameId: 0 } as any)) as any;
-  expect(s).toMatchObject({ verdict: null, urlScore: 0, reasons: [] });
+  expect(s).toMatchObject({ verdict: "ALLOW", urlScore: 0, reasons: [] }); // example.com'un kendi kararı; WARN taşınmaz
+});
+
+test("commit with no previous tab state still checks the final URL", async () => {
+  await state.setDaemonUp(false);
+  const { handleCommitted } = await import("../src/bg/controller");
+  await handleCommitted(20, "https://ptt-odeme-tr.xyz/");
+  expect(fake.tabs.update).toHaveBeenCalledTimes(1);
+});
+
+test("a slower, older navigation result never overwrites the newer one", async () => {
+  let release!: (r: Response) => void;
+  const slow = new Promise<Response>((res) => { release = res; });
+  globalThis.fetch = vi.fn()
+    .mockImplementationOnce(() => slow)
+    .mockImplementationOnce(async () => new Response(JSON.stringify(blockBody))) as any;
+  const first = handleNavigation(21, "https://bit.ly/x", "navigation");
+  await handleNavigation(21, "https://ptt-odeme-tr.xyz/", "redirect");
+  release(new Response(JSON.stringify({ ...blockBody, verdict: "ALLOW", score: 0.1, reasons: ["URL_SHORTENER"], host: "bit.ly", registrable_domain: "bit.ly" })));
+  await first;
+  expect((await state.getTabState(21))?.host).toBe("ptt-odeme-tr.xyz");
+});
+
+test("GET_TAB_STATE matches hosts written with a trailing dot", async () => {
+  await state.setDaemonUp(false);
+  await handleNavigation(22, "https://edevlet-odeme.com./", "navigation");
+  const s = (await handleMessage({ type: "GET_TAB_STATE" }, { tab: { id: 22 }, url: "https://edevlet-odeme.com./", frameId: 0 } as any)) as any;
+  expect(s.verdict).toBe("WARN");
+});
+
+test("GET_TAB_STATE falls back to the offline verdict before navigation state exists", async () => {
+  const s = (await handleMessage({ type: "GET_TAB_STATE" }, { tab: { id: 23 }, url: "https://edevlet-odeme.com/", frameId: 0 } as any)) as any;
+  expect(s.verdict).toBe("WARN");
+  expect(s.urlScore).toBeGreaterThanOrEqual(0.31);
+});
+
+test("WARN from navigation and from DOM is pushed to the page", async () => {
+  daemonSays({ ...blockBody, verdict: "WARN", score: 0.55, host: "edevlet-odeme.com", registrable_domain: "edevlet-odeme.com" });
+  await handleNavigation(24, "https://edevlet-odeme.com/", "navigation");
+  expect(fake.tabs.sendMessage).toHaveBeenCalledWith(24, expect.objectContaining({ type: "TAB_STATE", state: expect.objectContaining({ verdict: "WARN" }) }));
+  fake.tabs.sendMessage.mockClear();
+  daemonSays({ ...blockBody, verdict: "WARN", score: 0.45, reasons: ["CARD_FORM_ON_UNTRUSTED_DOMAIN"], host: "kucuk.com", registrable_domain: "kucuk.com" });
+  const signals = { has_card_field: true, has_cvv_field: false, has_expiry_field: false, has_tckn_field: false, has_sms_code_field: false, has_password_field: false, form_action_external: false, is_https: true, brand_hits: [] };
+  await handleMessage({ type: "DOM_SIGNALS", url: "https://kucuk.com/", signals }, { tab: { id: 25 }, frameId: 0, url: "https://kucuk.com/" } as any);
+  // Şifre kalkanı kuralı yalnızca ADRES skoruna bakar (spec §7.3); sayfa skoru urlScore olarak gönderilmez.
+  expect(fake.tabs.sendMessage).toHaveBeenCalledWith(25, expect.objectContaining({ type: "TAB_STATE", state: expect.objectContaining({ verdict: "WARN", urlScore: 0 }) }));
 });

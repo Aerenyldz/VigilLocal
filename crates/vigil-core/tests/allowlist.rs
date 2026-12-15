@@ -29,3 +29,14 @@ fn tranco_allows_but_not_platforms() {
     assert_eq!(match_allowlist(&parse_url("https://www.ornek-site.com/").unwrap(), &v), Some(AllowSource::Tranco));
     assert_eq!(match_allowlist(&parse_url("https://ptt.github.io/").unwrap(), &v), None);
 }
+
+#[test]
+fn trusted_includes_local_hosts_but_not_dot_localhost_names() {
+    use vigil_core::allowlist::is_trusted;
+    let v = Vault::embedded();
+    assert!(is_trusted(&parse_url("http://localhost:5173/").unwrap(), v));
+    assert!(is_trusted(&parse_url("http://192.168.1.1/").unwrap(), v));
+    assert!(is_trusted(&parse_url("https://www.ptt.gov.tr/").unwrap(), v));
+    assert!(!is_trusted(&parse_url("http://kucukdukkan.localhost:8000/").unwrap(), v));
+    assert!(!is_trusted(&parse_url("https://forms.office.com/r/x").unwrap(), v));
+}
