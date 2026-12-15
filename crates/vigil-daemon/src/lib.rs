@@ -4,6 +4,7 @@ pub mod cache;
 pub mod config;
 pub mod events;
 pub mod guard;
+pub mod protection;
 pub mod routes;
 
 use axum::middleware::from_fn_with_state;
