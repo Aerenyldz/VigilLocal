@@ -1,0 +1,32 @@
+{
+  "version": "1",
+  "domains": [
+    "google.com", "google.com.tr", "youtube.com", "gmail.com", "android.com", "chrome.com",
+    "facebook.com", "instagram.com", "whatsapp.com", "whatsapp.net", "messenger.com", "threads.net",
+    "x.com", "twitter.com", "linkedin.com", "tiktok.com", "pinterest.com", "reddit.com", "tumblr.com",
+    "telegram.org", "discord.com", "signal.org", "skype.com", "zoom.us",
+    "microsoft.com", "live.com", "outlook.com", "office.com", "office365.com", "microsoftonline.com",
+    "bing.com", "msn.com", "windows.com", "xbox.com",
+    "apple.com", "icloud.com",
+    "amazon.com", "netflix.com", "spotify.com", "disneyplus.com", "twitch.tv", "vimeo.com", "imdb.com",
+    "paypal.com", "visa.com", "mastercard.com", "mastercard.com.tr", "americanexpress.com",
+    "binance.com", "coinbase.com", "kraken.com",
+    "ebay.com", "aliexpress.com", "alibaba.com", "temu.com", "shein.com", "etsy.com",
+    "booking.com", "airbnb.com", "expedia.com", "skyscanner.com",
+    "dhl.com", "ups.com", "fedex.com",
+    "wikipedia.org", "wikimedia.org", "mozilla.org", "w3.org",
+    "github.com", "gitlab.com", "stackoverflow.com", "stackexchange.com",
+    "python.org", "pypi.org", "rust-lang.org", "crates.io", "docs.rs", "nodejs.org", "npmjs.com",
+    "openai.com", "chatgpt.com", "anthropic.com", "claude.ai",
+    "notion.so", "slack.com", "trello.com", "atlassian.com", "figma.com", "canva.com",
+    "dropbox.com", "box.com", "adobe.com",
+    "yahoo.com", "yandex.com", "yandex.com.tr", "duckduckgo.com", "brave.com", "opera.com",
+    "proton.me", "protonmail.com",
+    "medium.com", "quora.com",
+    "bbc.com", "bbc.co.uk", "cnn.com", "reuters.com", "apnews.com", "nytimes.com", "theguardian.com",
+    "steampowered.com", "steamcommunity.com", "epicgames.com", "playstation.com", "nintendo.com",
+    "nvidia.com", "amd.com", "intel.com", "samsung.com", "xiaomi.com", "huawei.com", "dell.com",
+    "hp.com", "lenovo.com", "asus.com", "logitech.com",
+    "cloudflare.com", "akamai.com"
+  ]
+}

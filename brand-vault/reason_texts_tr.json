@@ -1,0 +1,26 @@
+{
+  "version": "1",
+  "texts": {
+    "ALLOWLISTED": "{host} bilinen güvenilir bir adres.",
+    "BRAND_LOOKALIKE": "{host} adresi, {brand} adını harf hilesiyle taklit ediyor (ör. o yerine 0).",
+    "BRAND_IMPERSONATION": "Bu site ({host}) resmi {brand} adresi değildir.",
+    "MIXED_SCRIPT": "Adreste Latin harflerine benzeyen yabancı alfabe harfleri var; göze aynı görünen sahte bir adres olabilir.",
+    "BRAND_FUZZY": "{host} adresi {brand} adına çok benziyor ama resmi adres değil.",
+    "AT_SIGN_IN_URL": "Adreste '@' işareti var; gerçek hedefi gizlemek için kullanılan bir hile.",
+    "IP_HOST": "Site bir isim yerine çıplak IP adresiyle açılıyor; resmi kurumlar böyle yapmaz.",
+    "SUSPICIOUS_TLD": "Adres, dolandırıcılıkta sık kullanılan '{detail}' uzantısıyla bitiyor.",
+    "EXCESSIVE_SUBDOMAINS": "Adres çok sayıda parçadan oluşuyor; gerçek alan adını gizlemeye çalışıyor olabilir.",
+    "SCAM_KEYWORD": "Adreste dolandırıcılıkta sık görülen '{detail}' kelimesi geçiyor.",
+    "HOSTED_ON_SHARED_PLATFORM": "Site, herkesin ücretsiz sayfa açabildiği bir platformda barındırılıyor.",
+    "URL_SHORTENER": "Bu bir kısaltılmış link; gerçek hedef ayrıca kontrol edilir.",
+    "LONG_HOST": "Adres alışılmadık derecede uzun.",
+    "IDN_DOMAIN": "Adreste özel karakterler var.",
+    "INSECURE_FORM": "Sayfa hassas bilgi istiyor ama bağlantı şifreli değil (https yok).",
+    "CARD_FORM_ON_UNTRUSTED_DOMAIN": "Sayfa kart bilgisi istiyor ama bilinen güvenilir kurumlar listesinde yok.",
+    "PASSWORD_FORM_WITH_BRAND": "Sayfa kendini {brand} gibi gösterip şifre istiyor ama resmi {brand} adresi değil.",
+    "TCKN_FORM_ON_UNTRUSTED_DOMAIN": "Sayfa T.C. kimlik numarası istiyor ama bilinen güvenilir kurumlar listesinde yok.",
+    "BRAND_CONTENT_MISMATCH": "Sayfa içeriği {brand} gibi görünüyor ama adres resmi {brand} adresi değil.",
+    "SMS_CODE_FORM_ON_UNTRUSTED_DOMAIN": "Sayfa SMS doğrulama kodu istiyor; bu kodu kimseyle paylaşmayın.",
+    "FORM_ACTION_EXTERNAL": "Formdaki bilgiler başka bir siteye gönderiliyor."
+  }
+}

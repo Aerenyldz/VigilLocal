@@ -1,0 +1,8 @@
+target/
+node_modules/
+extension/dist/
+extension/src/wasm/
+extension/src/generated/
+brand-vault/tranco/
+__pycache__/
+.superpowers/
