@@ -1,6 +1,7 @@
 //! HTTP uçları (docs/API.md).
 
 use crate::config::MAX_URL_LEN;
+use crate::events::{events_for, now_ms, CheckKind};
 use crate::AppState;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -47,8 +48,13 @@ fn unprocessable(msg: &str) -> Response {
     (StatusCode::UNPROCESSABLE_ENTITY, msg.to_string()).into_response()
 }
 
-fn respond(st: &AppState, url: &str, v: Verdict, started: Instant) -> Response {
+fn respond(st: &AppState, url: &str, v: Verdict, kind: CheckKind, started: Instant) -> Response {
     let latency_ms = started.elapsed().as_secs_f64() * 1000.0;
+    if let Some(tx) = &st.events {
+        for ev in events_for(&v, kind, now_ms()) {
+            let _ = tx.send(ev); // dinleyen yoksa sessizce geç
+        }
+    }
     if st.settings.debug_log_urls {
         tracing::info!(verdict = ?v.verdict, latency_ms, url, "check");
     } else {
@@ -74,12 +80,12 @@ pub async fn check_url(State(st): State<AppState>, Json(req): Json<UrlCheckReque
         return unprocessable("url çok uzun");
     }
     if let Some(v) = st.cache.get(&req.url) {
-        return respond(&st, &req.url, v, started);
+        return respond(&st, &req.url, v, CheckKind::Url, started);
     }
     match analyze_url(&req.url, &st.vault) {
         Some(v) => {
             st.cache.insert(req.url.clone(), v.clone());
-            respond(&st, &req.url, v, started)
+            respond(&st, &req.url, v, CheckKind::Url, started)
         }
         None => unprocessable("yalnızca http/https adresleri analiz edilir"),
     }
@@ -94,7 +100,7 @@ pub async fn check_dom(State(st): State<AppState>, Json(req): Json<DomCheckReque
         return unprocessable(&e);
     }
     match analyze_dom(&req.url, &req.signals, &st.vault) {
-        Some(v) => respond(&st, &req.url, v, started),
+        Some(v) => respond(&st, &req.url, v, CheckKind::Dom, started),
         None => unprocessable("yalnızca http/https adresleri analiz edilir"),
     }
 }

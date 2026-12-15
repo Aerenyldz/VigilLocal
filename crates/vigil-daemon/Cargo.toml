@@ -10,7 +10,7 @@ vigil-core = { path = "../vigil-core" }
 serde.workspace = true
 serde_json.workspace = true
 axum = "0.8.9"
-tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "net"] }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "net", "sync"] }
 tower-http = { version = "0.7.1", features = ["limit"] }
 tracing = "0.1.45"
 lru = "0.19.2"
