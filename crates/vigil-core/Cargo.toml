@@ -6,8 +6,11 @@ license.workspace = true
 description = "VigilLocal analysis core: offline, network-free rules engine"
 
 [dependencies]
+idna = "1.1.0"
+psl = "2.1.279"
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
+url = "2.5.9"
 
 [dev-dependencies]

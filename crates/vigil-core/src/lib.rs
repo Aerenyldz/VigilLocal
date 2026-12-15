@@ -1,3 +1,5 @@
 //! VigilLocal analiz çekirdeği. Ağ, dosya sistemi ve saat bağımlılığı yoktur.
 pub mod vault;
 pub use vault::Vault;
+pub mod url_parse;
+pub mod allowlist;
