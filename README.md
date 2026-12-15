@@ -16,6 +16,17 @@ Hiçbir URL, sayfa içeriği veya kullanıcı girdisi cihazdan dışarı çıkma
 | `extension/` | Chrome/Edge eklentisi: gezinme kontrolü, engel sayfası, sarı uyarı şeridi ve canlı form kalkanı. |
 | `brand-vault/` | Resmi kurum/banka domainleri, markalar ve Türkçe gerekçe metinleri. |
 
+## Masaüstü uygulaması (önerilen)
+VigilLocal artık terminal açmadan, normal bir uygulama gibi çalışır. Yerel motor uygulamanın içindedir.
+- Pencereyi kapatınca uygulama saatin yanındaki tepsiye iner ve korumaya devam eder. Tamamen kapatmak için tepsi simgesine sağ tıklayıp "Çıkış"ı seç.
+- Tehdit engellendiğinde ekranın sağ alt köşesinde kedi maskotlu bir uyarı çıkar. Ana pencere ve tepsi simgesi 2 dakika boyunca kırmızıya döner.
+- "Bilgisayar açılınca otomatik başlat" ayarı uygulamanın içindeki anahtardan açılır. Varsayılan olarak kapalıdır.
+
+```powershell
+cargo build --release -p vigil-app
+```
+Çalıştırılacak dosya: `target\release\VigilLocal.exe`. Kurulum paketi (installer) daha sonra eklenecek.
+
 ## Kurulum (geliştirici)
 Gerekenler: Rust (stable), `wasm-pack`, Node 24, Python 3.11 (yalnızca araçlar için).
 

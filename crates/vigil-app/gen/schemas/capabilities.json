@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"VigilLocal pencereleri: yalnızca olay dinleme ve uygulamanın kendi komutları","local":true,"windows":["main","popup"],"permissions":["core:default"]}}

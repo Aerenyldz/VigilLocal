@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "VigilLocal pencereleri: yalnızca olay dinleme ve uygulamanın kendi komutları",
+  "windows": ["main", "popup"],
+  "permissions": ["core:default"]
+}
