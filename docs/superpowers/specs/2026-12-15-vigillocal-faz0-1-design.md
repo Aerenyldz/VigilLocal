@@ -38,7 +38,15 @@ Faz 0 + Faz 1'in hedefi: **günlük kullanımda gerçek koruma sağlayan ilk ça
 ## 3. Kısıtlar
 
 - Python 3.11+ (makinede 3.11.9), Node 24, Windows 11. Chrome ve Edge MV3.
-- Ana dokümandaki kırmızı çizgiler (bölüm 8) aynen geçerlidir.
+- Ana dokümandaki kırmızı çizgiler (bölüm 8) aynen geçerlidir. Özetle:
+  1. Daemon yalnızca 127.0.0.1'de dinler; hiçbir URL, ekran görüntüsü, DOM veya kullanıcı girdisi dışarı gönderilmez.
+  2. Form kalkanı yazılan kart/CVV/şifre değerini bellekte tutmaz, loglamaz, daemon'a göndermez; yalnızca tarayıcı içinde
+     anlık desen kontrolü yapıp boolean sonuç kullanır.
+  3. (Faz 2 sandbox kuralları: indirme yok, geçici profil, yerel ağ IP'lerine erişim yok, ≤3000 ms — bu fazda kapsam dışı.)
+  4. Fail-safe: daemon kapalıysa eklenti interneti kilitlemez; kendi çevrimdışı kuralları + form kalkanıyla çalışır ve
+     ikonda "Yerel Motor Kapalı" gösterir.
+  5. FEATURE_DICTIONARY.v1.json değişirse ONNX modeli yeniden eğitilmeden prodüksiyon kararı veremez (kural tabanlı gölge moda düşer).
+     Faz 1'de model olmadığı için mod her zaman `heuristic`'tir.
 - Karar eşikleri (ana doküman bölüm 4): skor iki ondalığa yuvarlanır; `< 0.31` ALLOW, `0.31–0.65` WARN, `≥ 0.66` BLOCK.
 - MV3, sayfa yüklenmesini bekletemez (`webRequestBlocking` yok). Engelleme, gezinme başlar başlamaz sekmeyi
   uyarı sayfasına çevirerek yapılır; sahte sayfa çok kısa süre görünebilir. Bu sınır THREAT_MODEL.md'de yazılır.
@@ -148,6 +156,13 @@ VigilLocal/
 - `substring` (yalnızca ayırt edici anahtarlar: edevlet, hepsiburada, trendyol, sahibinden, garantibbva, yapikredi,
   ziraatbankasi, isbank, akbank, vakifbank, halkbank, denizbank, paypal, netflix, microsoft…): birleşik etikette geçmesi yeter.
 - `fuzzy: true` olan anahtarlar ayrıca `BRAND_FUZZY` için denenir.
+
+**Marka sinyali önceliği (tek kural):**
+- `BRAND_LOOKALIKE` yalnızca homoglyph normalizasyonu parçayı gerçekten **değiştirdiyse** ve sonuç anahtara eşitse tetiklenir
+  (`ptt` zaten `ptt` ise bu IMPERSONATION'dır, LOOKALIKE değil).
+- Marka sinyalleri tek bir aile sayılır: host başına, tüm markalar arasında yalnızca **en güçlü tek** marka sinyali skora girer
+  (LOOKALIKE > IMPERSONATION > FUZZY; eşitlikte brands.json sırası). Diğer eşleşen markalar ne skora ne `reasons[]`'a
+  girer — skor ve gerekçe aynı listeden gelir, böylece iki dil arasında parite basit kalır.
 Genel kelimeler (ör. "garanti", "turkiye", "ing") substring olarak **kullanılmaz** (garantiliurun.com yanlış alarm olur).
 
 **Beklenen örnek kararlar** (url_cases.json'a girer):
@@ -174,6 +189,15 @@ Domain allowlist'teyse DOM sinyalleri skorlanmaz.
 | `SMS_CODE_FORM_ON_UNTRUSTED_DOMAIN` | SMS/OTP alanı | 0.35 |
 | `FORM_ACTION_EXTERNAL` | Hassas alan içeren formun action'ı başka kayıtlı domain | 0.20 |
 
+### 6.5 FEATURE_DICTIONARY.v1.json
+Faz 3'teki ML modelinin bekleyeceği sabit öznitelik vektörünün sözleşmesidir; Faz 1'de yalnızca **tanımlanır ve doğrulanır**,
+model yoktur. Her kayıt: `name, index, type (bool|int|float|category), range, source (url|dom|tls|visual), phase (1|2|3), description`.
+~40 öznitelik: Faz 1'de hesaplanabilenler (URL uzunluğu, host uzunluğu, etiket sayısı, entropi, rakam oranı, tire sayısı, punycode,
+karışık alfabe, IP host, userinfo, riskli TLD, kısaltıcı, barındırma platformu, scam kelime sayısı, marka sinyal türü, DOM hassas alan
+bayrakları, form action dış, https…) ve sonraki fazlarınkiler (yönlendirme sayısı, TLS tutarlılığı, harici script oranı, görsel benzerlik…).
+Dosyada `version` ve `sha256` alanı vardır. Faz 1 testi: dosya şemaya uyar, index'ler 0..N-1 sürekli ve benzersiz.
+Daemon Faz 1'de bu vektörü üretmez (Faz 3'te `ml/features.py` ile gelir).
+
 ## 7. Eklenti (Chrome/Edge MV3)
 
 ### 7.1 Gezinme kontrolü (background.ts)
@@ -183,6 +207,13 @@ Domain allowlist'teyse DOM sinyalleri skorlanmaz.
 - **BLOCK:** karar ayrıntısı rastgele bir id ile `chrome.storage.session`'a yazılır; sekme `blocked.html?id=<id>` adresine çevrilir
   (URL sorgu dizesine konmaz → tarayıcı geçmişine sızmaz).
 - **WARN:** karar o sekme için saklanır; content script hazır olunca sarı şerit gösterilir ve o sayfada hassas form gönderimi kilitlenir.
+- **Sayfa yüklendikten sonra gelen BLOCK** (`/v1/check/dom` veya `onCommitted` yeniden kontrolü): her zaman aynı yol — sekme
+  `blocked.html`'e çevrilir (sayfanın scriptleri durur, tek tip davranış). Sayfa içi kırmızı overlay yalnızca form kalkanı içindir.
+- **Çevrimdışı modda DOM skorlaması yoktur** (DOM kuralları TS'ye taşınmaz); o durumda korumayı form kalkanı sağlar.
+  Bu bilinçli bir sınırdır, THREAT_MODEL.md'ye yazılır.
+- **Geçiş izni ("yine de devam et", kalıcı güven seçilmeden):** kapsam = o **sekme + kayıtlı domain**, sekme kapanana veya
+  30 dk dolana kadar (`storage.session`). Bu süre içinde aynı domain için gezinme, yönlendirme ve DOM kontrolleri o sekmede
+  tekrar engel üretmez; başka bir domaine geçilirse normal kontrol sürer.
 - Daemon sağlığı: açılışta ve `chrome.alarms` ile her dakika `/health`. Kapalıysa rozet gri "OFF", ipucu "Yerel Motor Kapalı";
   eklenti çevrimdışı kurallar + form kalkanıyla çalışmaya devam eder, interneti asla kilitlemez.
 - Rozet: WARN sarı "!", BLOCK kırmızı.
@@ -209,6 +240,10 @@ algoritması geçerli 11 hane → TCKN. Sonuç boolean; değer hiçbir yere yaz�
   aksi hâlde **sessiz**.
 - Hassas alan içeren formun `submit`'i (capture aşamasında) yukarıdaki koşullarda `preventDefault` + kırmızı kalkan.
 - Kalkan açılırken alan `blur` edilir; desenle sonradan yakalanan değer alandan temizlenir.
+- Kalkandan "yine de devam et" ile geçilirse 7.1'deki geçiş izni oluşur: aynı sekme+domainde kalkan ve WARN form kilidi
+  tekrar çıkmaz (kalıcı güven gerekmez). Böylece meşru bir küçük mağazada kullanıcı tek bir bilinçli onayla ilerler.
+- Not: TR e-ticaretinin çoğu kart alanını PayTR/iyzico gibi allowlist'teki bir iframe'den gösterir; o çerçeve güvenilir
+  sayıldığı için kalkan çıkmaz. Kendi domaininde ham kart alanı isteyen site zaten daha şüphelidir.
 
 **Marka eşleşmesi (sayfa içeriği):** `document.title`, görünür başlıklar (h1–h3), `img[alt]`, logo/favicon `alt`/`title` metinlerinde
 `brands.json` anahtarları (sayfa içi metin eşleşmesi; birkaç yüz KB'ı aşmayacak şekilde sınırlı tarama).
@@ -242,6 +277,8 @@ Kalkan kararı yereldir ve daemon'ı beklemez.
 **Ahmet'in kararları:** Faz 0+1 kapsamı; ana dokümandaki mimari ve eşikler; şifre alanı politikası (7.3).
 **Tasarımcının kararları (düzeltilebilir):** Yaklaşım A; sinyal ağırlıkları; barındırma platformlarının allowlist dışı tutulması;
 Origin/Host koruması; engel ayrıntısının URL yerine storage'da taşınması; eklentide Tranco 10K; loopback/localhost muafiyeti;
-kısaltıcının düşük ağırlık alması (nihai adres zaten kontrol edildiği için); sonraki faz klasörlerinin şimdi açılmaması.
+kısaltıcının düşük ağırlık alması (nihai adres zaten kontrol edildiği için); sonraki faz klasörlerinin şimdi açılmaması;
+marka sinyali önceliği (6.3); FEATURE_DICTIONARY içeriği (6.5); yükleme sonrası BLOCK'un her zaman engel sayfasına gitmesi,
+çevrimdışı modda DOM skorlaması olmaması ve geçiş izni kapsamı (7.1).
 **Uygulayıcıya bırakılanlar:** Vite'ın MV3 çoklu giriş yapılandırması (content script tek dosya/IIFE), dosya içi modül bölümlemesi,
 TR allowlist ve 50+ markanın tam listesinin derlenmesi (bölüm 6.3 kurallarına uyarak), reason metinlerinin üslubu.
