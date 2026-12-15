@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/vigil-core"]
+members = ["crates/vigil-core", "crates/vigil-daemon"]
 
 [workspace.package]
 version = "0.1.0"
