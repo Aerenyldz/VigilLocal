@@ -46,7 +46,7 @@ pub fn homoglyph_candidates(s: &str, v: &Vault, cap: usize) -> Vec<String> {
         'outer: for prefix in &variants {
             for o in &options {
                 next.push(format!("{prefix}{o}"));
-                if next.len() >= cap + 1 {
+                if next.len() > cap {
                     break 'outer;
                 }
             }
@@ -159,7 +159,7 @@ fn brand_signal(p: &ParsedUrl, labels: &[String], v: &Vault) -> Option<(Signal, 
 
     let mut best: Option<(u8, &'static str, String)> = None;
     for brand in &v.brands {
-        if brand.official_domains.iter().any(|d| *d == p.registrable_domain) {
+        if brand.official_domains.contains(&p.registrable_domain) {
             continue;
         }
         let raw = brand.keywords.iter().any(|k| raw_match(k, &views, &whole, &v.scam_keywords));
@@ -176,7 +176,7 @@ fn brand_signal(p: &ParsedUrl, labels: &[String], v: &Vault) -> Option<(Signal, 
         } else {
             continue;
         };
-        if best.as_ref().map_or(true, |(r, _, _)| rank > *r) {
+        if best.as_ref().is_none_or(|(r, _, _)| rank > *r) {
             best = Some((rank, code, brand.id.clone()));
         }
     }

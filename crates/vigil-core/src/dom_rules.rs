@@ -52,7 +52,7 @@ fn relevant_brands<'a>(p: &ParsedUrl, s: &'a DomSignals, v: &Vault) -> Vec<&'a s
         .iter()
         .filter(|id| {
             v.brand(id)
-                .map(|b| !b.official_domains.iter().any(|d| *d == p.registrable_domain))
+                .map(|b| !b.official_domains.contains(&p.registrable_domain))
                 .unwrap_or(false)
         })
         .map(String::as_str)

@@ -26,6 +26,6 @@ fn no_working_directory_fallback() {
 
 #[test]
 fn data_dir_default() {
-    let data = PathBuf::from(std::env::temp_dir()).join("vigil");
+    let data = std::env::temp_dir().join("vigil");
     assert_eq!(resolve_tranco_path(None, Some(&data)), Some(data.join("tranco_top100k.txt")));
 }
