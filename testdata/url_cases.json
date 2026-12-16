@@ -65,6 +65,9 @@
     {"url": "https://edevlet-gov-tr.xyz/", "expect": "BLOCK", "must_include": ["BRAND_IMPERSONATION:edevlet", "FAKE_GOV_TR"], "needs_tranco": false},
     {"url": "https://www.govtr-bilgi.com/", "expect": "WARN", "must_include": ["FAKE_GOV_TR"], "needs_tranco": false},
     {"url": "https://www.govtrack.us/", "expect": "ALLOW", "must_include": [], "needs_tranco": false},
-    {"url": "https://governor-office.com/", "expect": "ALLOW", "must_include": [], "needs_tranco": false}
+    {"url": "https://governor-office.com/", "expect": "ALLOW", "must_include": [], "needs_tranco": false},
+    {"url": "https://zuck.cc/tr/?qoz=zZ6ZG5#/index", "expect": "ALLOW", "must_include": ["SUSPICIOUS_TLD:.cc"], "needs_tranco": false},
+    {"url": "https://www.ispark.istanbul/", "expect": "ALLOW", "must_include": ["ALLOWLISTED"], "needs_tranco": false},
+    {"url": "https://ispark-ceza-sorgu.com/", "expect": "WARN", "must_include": ["BRAND_IMPERSONATION:ispark"], "needs_tranco": false}
   ]
 }

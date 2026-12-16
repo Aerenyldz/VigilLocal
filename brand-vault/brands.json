@@ -60,6 +60,10 @@
     {"id": "whatsapp", "name": "WhatsApp", "official_domains": ["whatsapp.com", "whatsapp.net"], "keywords": [{"text": "whatsapp", "mode": "substring", "fuzzy": true}]},
     {"id": "binance", "name": "Binance", "official_domains": ["binance.com"], "keywords": [{"text": "binance", "mode": "substring", "fuzzy": false}]},
     {"id": "steam", "name": "Steam", "official_domains": ["steampowered.com", "steamcommunity.com"], "keywords": [{"text": "steampowered", "mode": "substring", "fuzzy": true}, {"text": "steamcommunity", "mode": "substring", "fuzzy": true}]},
-    {"id": "dhl", "name": "DHL", "official_domains": ["dhl.com"], "keywords": [{"text": "dhl", "mode": "exact_token", "fuzzy": false}]}
+    {"id": "dhl", "name": "DHL", "official_domains": ["dhl.com"], "keywords": [{"text": "dhl", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "ispark", "name": "İSPARK", "official_domains": ["ispark.istanbul", "ibb.istanbul"], "keywords": [{"text": "ispark", "mode": "substring", "fuzzy": false}]},
+    {"id": "ibb", "name": "İstanbul Büyükşehir Belediyesi (İBB)", "official_domains": ["ibb.istanbul", "ibb.gov.tr"], "keywords": [{"text": "ibb", "mode": "exact_token", "fuzzy": false}, {"text": "istanbulbuyuksehir", "mode": "substring", "fuzzy": true}]},
+    {"id": "iski", "name": "İSKİ", "official_domains": ["iski.istanbul"], "keywords": [{"text": "iski", "mode": "exact_token", "fuzzy": false}]},
+    {"id": "igdas", "name": "İGDAŞ", "official_domains": ["igdas.istanbul"], "keywords": [{"text": "igdas", "mode": "substring", "fuzzy": false}]}
   ]
 }

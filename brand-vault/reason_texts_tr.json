@@ -27,6 +27,8 @@
     "DOUBLE_EXTENSION": "'{host}' bir belge gibi görünüyor ama aslında çalışan bir program ({detail}). Açma, sil.",
     "LURE_NAME_PROGRAM": "'{host}' adında '{detail}' geçen bir program; sahte e-posta ve SMS tuzaklarında sık görülür.",
     "RISKY_FILE_TYPE": "'{host}' ({detail}) türündeki dosyalar saldırılarda sık kullanılır; kaynağından emin değilsen açma.",
-    "CLIPBOARD_SWAP": "Kopyaladığın {detail} bir anda başka bir numarayla değiştirildi ({host}). Bilgisayarında pano korsanı olabilir; yapıştırmadan önce kontrol et."
+    "CLIPBOARD_SWAP": "Kopyaladığın {detail} bir anda başka bir numarayla değiştirildi ({host}). Bilgisayarında pano korsanı olabilir; yapıştırmadan önce kontrol et.",
+    "BRAND_PAGE_WITH_FORM": "Sayfa kendini {brand} gibi gösterip bilgi istiyor ama resmi {brand} adresi değil.",
+    "SCAM_PAGE_TEXT": "Sayfada dolandırıcılıkta sık kullanılan '{detail}' ifadesi geçiyor (ceza, borç, ödeme gibi)."
   }
 }

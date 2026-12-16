@@ -1,4 +1,32 @@
 {
   "version": "1",
-  "tlds": ["xyz", "top", "cfd", "icu", "buzz", "cyou", "sbs", "rest", "click", "monster", "quest", "lol", "shop", "online", "site", "live", "info", "support"]
+  "tlds": [
+    "xyz",
+    "top",
+    "cfd",
+    "icu",
+    "buzz",
+    "cyou",
+    "sbs",
+    "rest",
+    "click",
+    "monster",
+    "quest",
+    "lol",
+    "shop",
+    "online",
+    "site",
+    "live",
+    "info",
+    "support",
+    "cc",
+    "pw",
+    "tk",
+    "ml",
+    "ga",
+    "cf",
+    "gq",
+    "ws",
+    "su"
+  ]
 }

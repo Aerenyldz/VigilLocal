@@ -9,6 +9,12 @@ use serde::{Deserialize, Serialize};
 
 pub const MAX_BRAND_HITS: usize = 20;
 pub const MAX_BRAND_HIT_LEN: usize = 40;
+pub const MAX_SCAM_PHRASES: usize = 10;
+/// Sayfa başlığı ve başlıklarında aranan tuzak ifadelerin kimlikleri (eklenti bunları gönderir; başka kimlik yok sayılır).
+pub const SCAM_PHRASES: &[&str] = &[
+    "ceza", "borc", "odeme", "iade", "tebligat", "icra", "son-gun", "askiya", "dogrula", "kargo-ucreti", "gumruk",
+    "kazandiniz", "hediye", "aidat",
+];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -23,6 +29,12 @@ pub struct DomSignals {
     pub is_https: bool,
     #[serde(default)]
     pub brand_hits: Vec<String>,
+    /// Sayfada bilgi girilen herhangi bir alan var mı (plaka, telefon, ad…). Değeri asla gönderilmez.
+    #[serde(default)]
+    pub has_text_input: bool,
+    /// Başlıklarda geçen tuzak ifadelerin kimlikleri (`SCAM_PHRASES`).
+    #[serde(default)]
+    pub scam_phrases: Vec<String>,
 }
 
 impl DomSignals {
@@ -32,6 +44,9 @@ impl DomSignals {
         }
         if self.brand_hits.iter().any(|b| b.chars().count() > MAX_BRAND_HIT_LEN) {
             return Err(format!("brand_hits öğeleri en fazla {MAX_BRAND_HIT_LEN} karakter olabilir"));
+        }
+        if self.scam_phrases.len() > MAX_SCAM_PHRASES || self.scam_phrases.iter().any(|p| p.len() > 30) {
+            return Err(format!("scam_phrases en fazla {MAX_SCAM_PHRASES} kısa kimlik olabilir"));
         }
         Ok(())
     }
@@ -61,11 +76,23 @@ fn relevant_brands<'a>(p: &ParsedUrl, s: &'a DomSignals, v: &Vault) -> Vec<&'a s
 
 pub fn dom_signals(p: &ParsedUrl, s: &DomSignals, v: &Vault) -> Vec<Signal> {
     let mut out = Vec::new();
+    let brands = relevant_brands(p, s, v);
+    let first_brand = brands.first().map(|b| b.to_string());
+    let phrase = s.scam_phrases.iter().find(|x| SCAM_PHRASES.contains(&x.as_str())).cloned();
+    let has_form = s.has_text_input || s.any_sensitive();
+    // Sahte kurum sayfası: resmi bir kurum gibi görünüp (başlıkta İSPARK, e-Devlet, banka…) bilgi isteyen form.
+    // İlk adımda yalnızca plaka/telefon istense bile yakalanır; kart alanı genelde bir sonraki adımda gelir.
+    if has_form {
+        if let Some(b) = &first_brand {
+            out.push(Signal::new("BRAND_PAGE_WITH_FORM", Some(b.clone())));
+        }
+        if let Some(ph) = phrase.filter(|_| first_brand.is_some() || s.any_sensitive()) {
+            out.push(Signal::new("SCAM_PAGE_TEXT", Some(ph)));
+        }
+    }
     if !s.any_sensitive() {
         return out;
     }
-    let brands = relevant_brands(p, s, v);
-    let first_brand = brands.first().map(|b| b.to_string());
     if !s.is_https {
         out.push(Signal::new("INSECURE_FORM", None));
     }

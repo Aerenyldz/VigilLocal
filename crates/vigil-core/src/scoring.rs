@@ -28,6 +28,8 @@ pub fn weight(code: &str) -> f64 {
         "BRAND_CONTENT_MISMATCH" => 0.35,
         "SMS_CODE_FORM_ON_UNTRUSTED_DOMAIN" => 0.35,
         "FORM_ACTION_EXTERNAL" => 0.20,
+        "BRAND_PAGE_WITH_FORM" => 0.55,
+        "SCAM_PAGE_TEXT" => 0.30,
         other => panic!("bilinmeyen sinyal kodu: {other}"),
     }
 }

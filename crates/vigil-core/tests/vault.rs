@@ -30,7 +30,7 @@ fn vault_loads_and_is_consistent() {
             }
         }
     }
-    for id in ["ptt", "hgs", "edevlet", "ziraat", "garanti", "google"] {
+    for id in ["ptt", "hgs", "edevlet", "ziraat", "garanti", "google", "ispark", "ibb"] {
         assert!(v.brands.iter().any(|b| b.id == id), "zorunlu marka id: {id}");
     }
     assert!(v.hosting_platforms.iter().any(|p| p == "github.io"));
@@ -48,7 +48,7 @@ fn every_reason_code_has_text() {
         "AT_SIGN_IN_URL", "IP_HOST", "SUSPICIOUS_TLD", "EXCESSIVE_SUBDOMAINS", "SCAM_KEYWORD",
         "HOSTED_ON_SHARED_PLATFORM", "URL_SHORTENER", "LONG_HOST", "IDN_DOMAIN", "INSECURE_FORM",
         "CARD_FORM_ON_UNTRUSTED_DOMAIN", "PASSWORD_FORM_WITH_BRAND", "TCKN_FORM_ON_UNTRUSTED_DOMAIN",
-        "BRAND_CONTENT_MISMATCH", "SMS_CODE_FORM_ON_UNTRUSTED_DOMAIN", "FORM_ACTION_EXTERNAL", "FAKE_GOV_TR", "RTL_OVERRIDE", "DOUBLE_EXTENSION", "LURE_NAME_PROGRAM", "RISKY_FILE_TYPE", "CLIPBOARD_SWAP",
+        "BRAND_CONTENT_MISMATCH", "SMS_CODE_FORM_ON_UNTRUSTED_DOMAIN", "FORM_ACTION_EXTERNAL", "FAKE_GOV_TR", "RTL_OVERRIDE", "DOUBLE_EXTENSION", "LURE_NAME_PROGRAM", "RISKY_FILE_TYPE", "CLIPBOARD_SWAP", "BRAND_PAGE_WITH_FORM", "SCAM_PAGE_TEXT",
     ];
     let v = Vault::embedded();
     for c in codes {
