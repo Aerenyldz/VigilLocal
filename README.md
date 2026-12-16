@@ -30,10 +30,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\install-windows.ps1
 ```
 Kurulum programı `%LOCALAPPDATA%\Programs\VigilLocal`'a kopyalar, Başlat menüsüne kısayol koyar ve oturum açılınca otomatik başlatır. Durumu görmek için `tools\check-install.ps1`, kaldırmak için aynı kurulum komutuna `-Uninstall` ekle.
 
+**Kalkan tüneli (isteğe bağlı, önerilir):** Uygulamada *Kalkanlar → Kalkan tüneli → Aç* (bir kez yönetici izni ister). Bilgisayardaki her programın bağlanmak istediği site adını kontrol eder; eklenti olmasa bile sahte sitelere bağlantı kurdurmaz. Dakikada bir çalışan bekçi görev, VigilLocal yanıt vermezse yönlendirmeyi kaldırır, internet kesilmez. Durumu görmek için: `tools\check-tunnel.ps1`.
+
 **Neyi kapsar?**
 - **Tarayıcıda açılan her link:** eklenti yüklüyse. WhatsApp, Telegram, Discord ya da e-postada tıklanan linkler varsayılan tarayıcıda açıldığı için bunlar da kapsanır.
 - **Herhangi bir uygulamada kopyalanan link:** SMS, mesaj veya e-posta metnindeki link kopyalandığı anda kontrol edilir (pano kalkanı).
 - **Sahte ödeme ve giriş formları:** kart, T.C. kimlik, SMS kodu ve şifre alanlarında canlı kalkan devreye girer.
+- **Tüm programların bağlantıları (kalkan tüneli):** tarayıcı, WhatsApp, oyun, e-posta fark etmez; site adı sahteyse bağlantı kurulmaz.
+- **Pano korsanı:** kopyalanan IBAN veya kripto adresi bir zararlı yazılım tarafından fark ettirmeden değiştirilirse uyarır.
+- **Tehlikeli indirmeler:** İndirilenler klasörüne gelen `fatura.pdf.exe` gibi belge kılığındaki programlar.
 Çalıştırılacak dosya: `target\release\VigilLocal.exe`. Popüler site listesini (Tranco) uygulamada kullanmak için `brand-vault/tranco/tranco_top100k.txt` dosyasını `%LOCALAPPDATA%\com.vigillocal.app\` klasörüne kopyala. Uygulama bu listeyi güvenlik nedeniyle yalnızca kendi klasöründen okur. Kurulum paketi (installer) daha sonra eklenecek.
 
 ## Kurulum (geliştirici)
