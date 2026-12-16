@@ -22,6 +22,11 @@
     "BRAND_CONTENT_MISMATCH": "Sayfa içeriği {brand} gibi görünüyor ama adres resmi {brand} adresi değil.",
     "SMS_CODE_FORM_ON_UNTRUSTED_DOMAIN": "Sayfa SMS doğrulama kodu istiyor; bu kodu kimseyle paylaşmayın.",
     "FORM_ACTION_EXTERNAL": "Formdaki bilgiler başka bir siteye gönderiliyor.",
-    "FAKE_GOV_TR": "Adres, resmi devlet uzantısı '.gov.tr'yi taklit ediyor ama bir devlet sitesi değil."
+    "FAKE_GOV_TR": "Adres, resmi devlet uzantısı '.gov.tr'yi taklit ediyor ama bir devlet sitesi değil.",
+    "RTL_OVERRIDE": "Dosya adında, uzantıyı ters gösteren gizli bir karakter var; belge gibi görünen bir program olabilir.",
+    "DOUBLE_EXTENSION": "'{host}' bir belge gibi görünüyor ama aslında çalışan bir program ({detail}). Açma, sil.",
+    "LURE_NAME_PROGRAM": "'{host}' adında '{detail}' geçen bir program; sahte e-posta ve SMS tuzaklarında sık görülür.",
+    "RISKY_FILE_TYPE": "'{host}' ({detail}) türündeki dosyalar saldırılarda sık kullanılır; kaynağından emin değilsen açma.",
+    "CLIPBOARD_SWAP": "Kopyaladığın {detail} bir anda başka bir numarayla değiştirildi ({host}). Bilgisayarında pano korsanı olabilir; yapıştırmadan önce kontrol et."
   }
 }

@@ -3,6 +3,8 @@
 
 use serde::Serialize;
 use std::time::{SystemTime, UNIX_EPOCH};
+use vigil_core::files::FileRisk;
+use vigil_core::payment::{mask, ClipperAlert};
 use vigil_core::scoring::{Verdict, VerdictKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -12,6 +14,12 @@ pub enum CheckKind {
     Dom,
     /// Herhangi bir uygulamada kopyalanan link (SMS, WhatsApp, e-posta…).
     Clipboard,
+    /// Panodaki IBAN / kripto adresinin fark ettirmeden değiştirilmesi.
+    Clipper,
+    /// İndirilenler klasörüne gelen tehlikeli dosya.
+    File,
+    /// Kalkan tüneli: bir programın sahte bir siteye bağlanma isteği.
+    Dns,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -43,7 +51,7 @@ pub fn now_ms() -> u64 {
 /// Sayfa (DOM) analizleri link sayılmaz.
 pub fn events_for(v: &Verdict, kind: CheckKind, at_ms: u64) -> Vec<EngineEvent> {
     let mut out = Vec::new();
-    if kind != CheckKind::Dom {
+    if matches!(kind, CheckKind::Url | CheckKind::Clipboard) {
         out.push(EngineEvent::Checked { at_ms });
     }
     if v.verdict != VerdictKind::Allow {
@@ -59,4 +67,32 @@ pub fn events_for(v: &Verdict, kind: CheckKind, at_ms: u64) -> Vec<EngineEvent> 
         }));
     }
     out
+}
+
+/// İndirilenler klasöründeki riskli dosya için olay (yalnızca dosya adı; içerik yok).
+pub fn file_event(name: &str, risk: &FileRisk, at_ms: u64) -> EngineEvent {
+    EngineEvent::Threat(ThreatEvent {
+        at_ms,
+        host: name.to_string(),
+        registrable_domain: format!("dosya:{name}"),
+        verdict: risk.verdict,
+        score: if risk.verdict == VerdictKind::Block { 1.0 } else { 0.5 },
+        reasons: risk.reasons.clone(),
+        matched_brand: None,
+        kind: CheckKind::File,
+    })
+}
+
+/// Pano korsanı alarmı. Numaraların ortası gizlenir; tam IBAN/adres olaya yazılmaz.
+pub fn clipper_event(alert: &ClipperAlert, at_ms: u64) -> EngineEvent {
+    EngineEvent::Threat(ThreatEvent {
+        at_ms,
+        host: format!("{} → {}", mask(&alert.before), mask(&alert.after)),
+        registrable_domain: "pano-korsani".into(),
+        verdict: VerdictKind::Block,
+        score: 1.0,
+        reasons: vec![format!("CLIPBOARD_SWAP:{}", alert.kind.label())],
+        matched_brand: None,
+        kind: CheckKind::Clipper,
+    })
 }
