@@ -3,6 +3,7 @@
 use serde::Serialize;
 use std::cell::RefCell;
 use vigil_core::allowlist::is_trusted;
+use vigil_core::dom_rules::{analyze_dom, DomSignals};
 use vigil_core::lexical::analyze_url;
 use vigil_core::url_parse::parse_url;
 use vigil_core::Vault;
@@ -25,6 +26,22 @@ pub fn init_tranco(domains: Vec<String>) {
 #[wasm_bindgen]
 pub fn check_url(url: &str) -> JsValue {
     VAULT.with(|v| match analyze_url(url, &v.borrow()) {
+        Some(verdict) => verdict
+            .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+            .unwrap_or(JsValue::NULL),
+        None => JsValue::NULL,
+    })
+}
+
+/// Sayfa (DOM) sinyalleriyle karar: motor kapalıyken eklenti sahte kurum sayfalarını yine yakalar.
+/// Sinyaller geçersizse veya adres http/https değilse `null`.
+#[wasm_bindgen]
+pub fn check_dom(url: &str, signals: JsValue) -> JsValue {
+    let Ok(s) = serde_wasm_bindgen::from_value::<DomSignals>(signals) else { return JsValue::NULL };
+    if s.validate().is_err() {
+        return JsValue::NULL;
+    }
+    VAULT.with(|v| match analyze_dom(url, &s, &v.borrow()) {
         Some(verdict) => verdict
             .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
             .unwrap_or(JsValue::NULL),
