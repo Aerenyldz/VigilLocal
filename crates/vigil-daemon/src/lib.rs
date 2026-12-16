@@ -77,3 +77,4 @@ pub fn resolve_tranco_path(env: Option<String>, data_dir: Option<&Path>) -> Opti
     }
     data_dir.map(|d| d.join(TRANCO_FILE))
 }
+pub mod dnsshield;
