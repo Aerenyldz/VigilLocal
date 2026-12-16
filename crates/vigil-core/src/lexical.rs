@@ -188,7 +188,7 @@ fn brand_signal(p: &ParsedUrl, labels: &[String], v: &Vault) -> Option<(Signal, 
 fn fake_gov_tr(labels: &[String]) -> bool {
     let in_label = labels.iter().any(|l| {
         let tokens: Vec<&str> = l.split('-').collect();
-        tokens.iter().any(|t| *t == "govtr") || tokens.windows(2).any(|w| w[0] == "gov" && w[1] == "tr")
+        tokens.contains(&"govtr") || tokens.windows(2).any(|w| w[0] == "gov" && w[1] == "tr")
     });
     in_label || labels.windows(2).any(|w| w[0] == "gov" && w[1] == "tr")
 }

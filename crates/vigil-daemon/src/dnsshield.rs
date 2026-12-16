@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::io;
 use std::net::SocketAddr;
 use std::num::NonZeroUsize;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -117,15 +118,37 @@ pub fn decide(name: &str, vault: &Vault, exceptions: &HashSet<String>) -> Decisi
     }
 }
 
+/// Tünelin canlı sayaçları: arayüz "devrede mi?" sorusunu bunlarla cevaplar.
+#[derive(Debug, Default)]
+pub struct ShieldStats {
+    pub queries: AtomicU64,
+    pub blocked: AtomicU64,
+    pub last_query_ms: AtomicU64,
+}
+
+/// Çalışan kalkanın adresi ve sayaçları.
+#[derive(Clone)]
+pub struct ShieldHandle {
+    pub addr: SocketAddr,
+    pub stats: Arc<ShieldStats>,
+}
+
 struct Shield {
     cfg: ShieldConfig,
     cache: Mutex<LruCache<String, (Instant, Decision)>>,
+    stats: Arc<ShieldStats>,
 }
 
 impl Shield {
     fn decide_cached(&self, name: &str) -> Decision {
         if let Some((at, d)) = self.cache.lock().unwrap().get(name) {
             if at.elapsed() < CACHE_TTL {
+                // Kullanıcı sonradan "güveniyorum" dediyse önbellekteki engel kararı geçersizdir.
+                if let Decision::Block(v) = d {
+                    if self.cfg.exceptions.read().unwrap().contains(&v.registrable_domain) {
+                        return Decision::Forward;
+                    }
+                }
                 return d.clone();
             }
         }
@@ -138,9 +161,15 @@ impl Shield {
     /// Engellenecekse/yoklamaysa hazır cevabı döner; iletilecekse `None`.
     fn local_answer(&self, packet: &[u8]) -> Option<Vec<u8>> {
         let q = parse_query(packet)?;
-        match self.decide_cached(&q.name) {
+        let decision = self.decide_cached(&q.name);
+        if !matches!(decision, Decision::Health) {
+            self.stats.queries.fetch_add(1, Ordering::Relaxed);
+            self.stats.last_query_ms.store(now_ms(), Ordering::Relaxed);
+        }
+        match decision {
             Decision::Health => nxdomain(packet),
             Decision::Block(v) => {
+                self.stats.blocked.fetch_add(1, Ordering::Relaxed);
                 if let Some(tx) = &self.cfg.events {
                     for ev in events_for(&v, CheckKind::Dns, now_ms()) {
                         let _ = tx.send(ev);
@@ -209,12 +238,17 @@ async fn handle_tcp(shield: Arc<Shield>, mut stream: TcpStream) {
     .await;
 }
 
-/// Kalkanı başlatır (UDP + TCP aynı adreste). Gerçekte bağlanılan adresi döner.
-pub async fn serve(cfg: ShieldConfig) -> io::Result<SocketAddr> {
+/// Kalkanı başlatır (UDP + TCP aynı adreste). Gerçekte bağlanılan adresi ve sayaçları döner.
+pub async fn serve(cfg: ShieldConfig) -> io::Result<ShieldHandle> {
     let udp = Arc::new(UdpSocket::bind(cfg.bind).await?);
     let addr = udp.local_addr()?;
     let tcp = TcpListener::bind(addr).await?;
-    let shield = Arc::new(Shield { cfg: ShieldConfig { bind: addr, ..cfg }, cache: Mutex::new(LruCache::new(NonZeroUsize::new(10_000).unwrap())) });
+    let stats = Arc::new(ShieldStats::default());
+    let shield = Arc::new(Shield {
+        cfg: ShieldConfig { bind: addr, ..cfg },
+        cache: Mutex::new(LruCache::new(NonZeroUsize::new(10_000).unwrap())),
+        stats: Arc::clone(&stats),
+    });
 
     let (s_udp, sock) = (Arc::clone(&shield), Arc::clone(&udp));
     tokio::spawn(async move {
@@ -247,5 +281,5 @@ pub async fn serve(cfg: ShieldConfig) -> io::Result<SocketAddr> {
             }
         }
     });
-    Ok(addr)
+    Ok(ShieldHandle { addr, stats })
 }

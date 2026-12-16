@@ -83,7 +83,8 @@ async fn end_to_end_blocks_phishing_and_forwards_the_rest() {
         events: Some(tx),
         exceptions: Arc::new(RwLock::new(HashSet::new())),
     };
-    let shield_addr = dnsshield::serve(cfg).await.unwrap();
+    let handle = dnsshield::serve(cfg).await.unwrap();
+    let shield_addr = handle.addr;
     let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let mut buf = [0u8; 512];
 
@@ -105,6 +106,32 @@ async fn end_to_end_blocks_phishing_and_forwards_the_rest() {
     assert_eq!(&buf[0..2], &[0, 2]);
     assert_eq!(buf[7], 9, "güvenli site upstream'e iletilmeli");
     assert!(rx.try_recv().is_err(), "güvenli sitede olay yok");
+    use std::sync::atomic::Ordering;
+    assert_eq!(handle.stats.queries.load(Ordering::Relaxed), 2);
+    assert_eq!(handle.stats.blocked.load(Ordering::Relaxed), 1);
+}
+
+#[tokio::test]
+async fn trusting_a_domain_later_overrides_the_cached_block() {
+    let upstream = fake_upstream().await;
+    let exceptions = Arc::new(RwLock::new(HashSet::new()));
+    let cfg = ShieldConfig {
+        bind: "127.0.0.1:0".parse().unwrap(),
+        upstreams: Arc::new(move || vec![upstream]),
+        vault: Arc::new(Vault::embedded().clone()),
+        events: None,
+        exceptions: Arc::clone(&exceptions),
+    };
+    let addr = dnsshield::serve(cfg).await.unwrap().addr;
+    let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let mut buf = [0u8; 512];
+    client.send_to(&query(1, "ptt-odeme-tr.xyz", 1), addr).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(3), client.recv_from(&mut buf)).await.unwrap().unwrap();
+    assert_eq!(buf[3] & 0x0F, 3);
+    exceptions.write().unwrap().insert("ptt-odeme-tr.xyz".to_string());
+    client.send_to(&query(2, "ptt-odeme-tr.xyz", 1), addr).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(3), client.recv_from(&mut buf)).await.unwrap().unwrap();
+    assert_eq!(buf[7], 9, "güvenilen site artık iletilmeli");
 }
 
 #[tokio::test]
@@ -118,7 +145,7 @@ async fn tcp_queries_are_shielded_too() {
         events: None,
         exceptions: Arc::new(RwLock::new(HashSet::new())),
     };
-    let addr = dnsshield::serve(cfg).await.unwrap();
+    let addr = dnsshield::serve(cfg).await.unwrap().addr;
     let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
     let q = query(7, "ptt-odeme-tr.xyz", 1);
     s.write_all(&(q.len() as u16).to_be_bytes()).await.unwrap();
