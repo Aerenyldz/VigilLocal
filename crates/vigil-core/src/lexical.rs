@@ -183,6 +183,16 @@ fn brand_signal(p: &ParsedUrl, labels: &[String], v: &Vault) -> Option<(Signal, 
     best.map(|(_, code, id)| (Signal::new(code, Some(id.clone())), id))
 }
 
+/// Resmi devlet uzantısı ".gov.tr" taklidi: "ceza-gov-tr.com", "govtr-bilgi.com" ya da alt alan olarak
+/// "….gov.tr.baska-site.com". (Gerçek gov.tr adresleri allowlist'ten önce döner, buraya hiç gelmez.)
+fn fake_gov_tr(labels: &[String]) -> bool {
+    let in_label = labels.iter().any(|l| {
+        let tokens: Vec<&str> = l.split('-').collect();
+        tokens.iter().any(|t| *t == "govtr") || tokens.windows(2).any(|w| w[0] == "gov" && w[1] == "tr")
+    });
+    in_label || labels.windows(2).any(|w| w[0] == "gov" && w[1] == "tr")
+}
+
 /// URL sinyalleri ve eşleşen marka id'si. Yerel adresler hiç sinyal üretmez.
 pub fn url_signals(p: &ParsedUrl, v: &Vault) -> (Vec<Signal>, Option<String>) {
     let mut out = Vec::new();
@@ -202,6 +212,10 @@ pub fn url_signals(p: &ParsedUrl, v: &Vault) -> (Vec<Signal>, Option<String>) {
     let matched = brand.as_ref().map(|(_, id)| id.clone());
     if let Some((s, _)) = brand {
         out.push(s);
+    }
+
+    if fake_gov_tr(&labels) {
+        out.push(Signal::new("FAKE_GOV_TR", None));
     }
 
     let mixed = has_mixed_script(p);

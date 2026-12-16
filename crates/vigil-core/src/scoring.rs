@@ -9,6 +9,7 @@ pub fn weight(code: &str) -> f64 {
     match code {
         "BRAND_LOOKALIKE" => 0.70,
         "BRAND_IMPERSONATION" => 0.55,
+        "FAKE_GOV_TR" => 0.60,
         "MIXED_SCRIPT" => 0.45,
         "BRAND_FUZZY" => 0.45,
         "AT_SIGN_IN_URL" => 0.40,

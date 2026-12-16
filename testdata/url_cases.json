@@ -21,7 +21,7 @@
     {"url": "https://devlet-haber.com/", "expect": "ALLOW", "must_include": [], "needs_tranco": false},
     {"url": "https://e-dev1et-giris.com/", "expect": "BLOCK", "must_include": ["BRAND_LOOKALIKE:edevlet", "SCAM_KEYWORD:giris"], "needs_tranco": false},
     {"url": "https://edevlet-odeme.com/", "expect": "WARN", "must_include": ["BRAND_IMPERSONATION:edevlet"], "needs_tranco": false},
-    {"url": "https://turkiye-gov-tr.com/", "expect": "WARN", "must_include": ["BRAND_IMPERSONATION:edevlet"], "needs_tranco": false},
+    {"url": "https://turkiye-gov-tr.com/", "expect": "BLOCK", "must_include": ["BRAND_IMPERSONATION:edevlet"], "needs_tranco": false},
     {"url": "https://www.turkiye.gov.tr.giris-yap.info/", "expect": "BLOCK", "must_include": ["BRAND_IMPERSONATION:edevlet", "EXCESSIVE_SUBDOMAINS", "SUSPICIOUS_TLD:.info", "SCAM_KEYWORD:giris"], "needs_tranco": false},
     {"url": "http://134744072/", "expect": "WARN", "must_include": ["IP_HOST"], "needs_tranco": false},
     {"url": "http://8.8.8.8/login", "expect": "WARN", "must_include": ["IP_HOST"], "needs_tranco": false},
@@ -60,6 +60,11 @@
     {"url": "https://script.google.com/macros/s/x/exec", "expect": "ALLOW", "must_include": ["HOSTED_ON_SHARED_PLATFORM"], "needs_tranco": false},
     {"url": "https://firebasestorage.googleapis.com/v0/b/x/o/login.html", "expect": "ALLOW", "must_include": ["HOSTED_ON_SHARED_PLATFORM"], "needs_tranco": false},
     {"url": "https://abc.ipfs.dweb.link/", "expect": "ALLOW", "must_include": ["HOSTED_ON_SHARED_PLATFORM"], "needs_tranco": false},
-    {"url": "https://1drv.ms/u/s!abc", "expect": "ALLOW", "must_include": ["URL_SHORTENER"], "needs_tranco": false}
+    {"url": "https://1drv.ms/u/s!abc", "expect": "ALLOW", "must_include": ["URL_SHORTENER"], "needs_tranco": false},
+    {"url": "https://ceza-gov-tr.com/sorgu", "expect": "BLOCK", "must_include": ["FAKE_GOV_TR", "SCAM_KEYWORD:ceza"], "needs_tranco": false},
+    {"url": "https://edevlet-gov-tr.xyz/", "expect": "BLOCK", "must_include": ["BRAND_IMPERSONATION:edevlet", "FAKE_GOV_TR"], "needs_tranco": false},
+    {"url": "https://www.govtr-bilgi.com/", "expect": "WARN", "must_include": ["FAKE_GOV_TR"], "needs_tranco": false},
+    {"url": "https://www.govtrack.us/", "expect": "ALLOW", "must_include": [], "needs_tranco": false},
+    {"url": "https://governor-office.com/", "expect": "ALLOW", "must_include": [], "needs_tranco": false}
   ]
 }

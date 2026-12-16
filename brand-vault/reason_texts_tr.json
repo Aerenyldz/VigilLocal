@@ -21,6 +21,7 @@
     "TCKN_FORM_ON_UNTRUSTED_DOMAIN": "Sayfa T.C. kimlik numarası istiyor ama bilinen güvenilir kurumlar listesinde yok.",
     "BRAND_CONTENT_MISMATCH": "Sayfa içeriği {brand} gibi görünüyor ama adres resmi {brand} adresi değil.",
     "SMS_CODE_FORM_ON_UNTRUSTED_DOMAIN": "Sayfa SMS doğrulama kodu istiyor; bu kodu kimseyle paylaşmayın.",
-    "FORM_ACTION_EXTERNAL": "Formdaki bilgiler başka bir siteye gönderiliyor."
+    "FORM_ACTION_EXTERNAL": "Formdaki bilgiler başka bir siteye gönderiliyor.",
+    "FAKE_GOV_TR": "Adres, resmi devlet uzantısı '.gov.tr'yi taklit ediyor ama bir devlet sitesi değil."
   }
 }
