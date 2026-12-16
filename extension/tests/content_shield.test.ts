@@ -153,3 +153,16 @@ test("about:blank and srcdoc frames use their inherited origin", async () => {
   expect(effectiveFrameUrl("about:blank", "null")).toBe("about:blank");
   expect(effectiveFrameUrl("https://a.com/x?y=1", "https://a.com")).toBe("https://a.com/x?y=1");
 });
+
+test("brand page with a harmless-looking form is sent for analysis", async () => {
+  document.title = "İSPARK Otopark Cezası";
+  handle = installShield(document, deps());
+  await vi.advanceTimersByTimeAsync(10);
+  const el = document.createElement("input");
+  el.placeholder = "Plaka";
+  document.body.appendChild(el);
+  await vi.advanceTimersByTimeAsync(700);
+  const sig = sent.find((m) => m.type === "DOM_SIGNALS") as { signals: { has_text_input: boolean; brand_hits: string[] } } | undefined;
+  expect(sig?.signals.has_text_input).toBe(true);
+  expect(sig?.signals.brand_hits).toContain("ispark");
+});

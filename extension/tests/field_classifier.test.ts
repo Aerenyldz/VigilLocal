@@ -85,3 +85,27 @@ describe("brand hits ignore decorative social icons", () => {
     expect(findBrandHits(document)).toEqual(["ziraat"]);
   });
 });
+
+describe("fake institution pages", () => {
+  test("plate-number form under an İSPARK fine heading is reported with brand, input and scam phrase", async () => {
+    const { collectSignals } = await import("../src/shield/field_classifier");
+    document.title = "Otopark Cezası Sorgulama";
+    document.body.innerHTML = `<h2>İSPARK'tan bir Otopark Cezası Bildirimi mi aldınız?</h2>
+      <form><label for="p">Plaka numaranızı girin</label><input id="p" placeholder="Örn. 34 ABC 123"><button>Göster</button></form>`;
+    const s = collectSignals(document, "https://zuck.cc/tr/");
+    expect(s.has_text_input).toBe(true);
+    expect(s.brand_hits).toContain("ispark");
+    expect(s.scam_phrases).toContain("ceza");
+    expect(s.has_card_field).toBe(false);
+  });
+
+  test("ordinary search box on a blog is an input but has no brand or scam phrase", async () => {
+    const { collectSignals } = await import("../src/shield/field_classifier");
+    document.title = "Yemek tarifleri";
+    document.body.innerHTML = `<h1>Bugünün tarifi</h1><input type="search" name="q"><input type="hidden" name="t">`;
+    const s = collectSignals(document, "https://tarif-ornek.com/");
+    expect(s.has_text_input).toBe(true);
+    expect(s.brand_hits).toEqual([]);
+    expect(s.scam_phrases).toEqual([]);
+  });
+});

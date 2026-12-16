@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { installChromeFake, loadRealCore } from "./chrome_fake";
-import { handleMessage, handleNavigation } from "../src/bg/controller";
+import { checkSelfUpdate, handleMessage, handleNavigation } from "../src/bg/controller";
 import * as state from "../src/lib/state";
 
 let fake: ReturnType<typeof installChromeFake>;
@@ -137,4 +137,22 @@ test("WARN from navigation and from DOM is pushed to the page", async () => {
   await handleMessage({ type: "DOM_SIGNALS", url: "https://kucuk.com/", signals }, { tab: { id: 25 }, frameId: 0, url: "https://kucuk.com/" } as any);
   // Şifre kalkanı kuralı yalnızca ADRES skoruna bakar (spec §7.3); sayfa skoru urlScore olarak gönderilmez.
   expect(fake.tabs.sendMessage).toHaveBeenCalledWith(25, expect.objectContaining({ type: "TAB_STATE", state: expect.objectContaining({ verdict: "WARN", urlScore: 0 }) }));
+});
+
+test("DOM check falls back to the offline core when the engine is down", async () => {
+  await state.setDaemonUp(false);
+  const signals = { has_card_field: false, has_cvv_field: false, has_expiry_field: false, has_tckn_field: false, has_sms_code_field: false, has_password_field: false, form_action_external: false, is_https: true, brand_hits: ["ispark"], has_text_input: true, scam_phrases: ["ceza"] };
+  await handleMessage({ type: "DOM_SIGNALS", url: "https://zuck.cc/tr/", signals }, { tab: { id: 30 }, frameId: 0, url: "https://zuck.cc/tr/" } as any);
+  expect(fake.tabs.update).toHaveBeenCalledTimes(1);
+  expect((await state.getTabState(30))?.source).toBe("offline");
+});
+
+test("self-update reloads only when disk buildId differs from running build", async () => {
+  daemonSays({ buildId: "v1" });
+  expect(await checkSelfUpdate("v1")).toBe(false);
+  expect(fake.runtime.reload).not.toHaveBeenCalled();
+
+  daemonSays({ buildId: "v2" });
+  expect(await checkSelfUpdate("v1")).toBe(true);
+  expect(fake.runtime.reload).toHaveBeenCalledTimes(1);
 });

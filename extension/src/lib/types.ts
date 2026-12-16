@@ -21,6 +21,8 @@ export interface DomSignals {
   form_action_external: boolean;
   is_https: boolean;
   brand_hits: string[];
+  has_text_input?: boolean;
+  scam_phrases?: string[];
 }
 
 export type FieldKind = "CARD" | "CVV" | "EXPIRY" | "TCKN" | "SMS_CODE" | "PASSWORD";

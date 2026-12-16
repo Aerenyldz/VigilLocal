@@ -73,18 +73,39 @@ function isDecorative(el: Element, doc: Document): boolean {
   }
 }
 
-/** Sayfa başlığı, başlıklar ve görsel açıklamalarında geçen marka id'leri (en fazla 20). */
-export function findBrandHits(doc: Document): string[] {
+const SCAM_PHRASE_RULES: [string, RegExp][] = [
+  ["ceza", /(^|[^a-z0-9])ceza/],
+  ["borc", /(^|[^a-z0-9])borc/],
+  ["odeme", /(^|[^a-z0-9])odeme/],
+  ["iade", /(^|[^a-z0-9])iade/],
+  ["tebligat", /(^|[^a-z0-9])tebligat/],
+  ["icra", /(^|[^a-z0-9])icra/],
+  ["son-gun", /(^|[^a-z0-9])son\s+gun/],
+  ["askiya", /(^|[^a-z0-9])askiya/],
+  ["dogrula", /(^|[^a-z0-9])dogrula/],
+  ["kargo-ucreti", /(^|[^a-z0-9])kargo\s+ucret/],
+  ["gumruk", /(^|[^a-z0-9])gumruk/],
+  ["kazandiniz", /(^|[^a-z0-9])kazandiniz/],
+  ["hediye", /(^|[^a-z0-9])hediye/],
+  ["aidat", /(^|[^a-z0-9])aidat/],
+];
+
+function collectHeadingText(doc: Document, selector: string, includeImgAttrs: boolean): string {
   const pieces: string[] = [doc.title];
   let total = doc.title.length;
-  const els = Array.from(doc.querySelectorAll("h1, h2, h3, img[alt], img[title]")).filter((el) => !isDecorative(el, doc));
+  const els = Array.from(doc.querySelectorAll(selector)).filter((el) => !isDecorative(el, doc));
   for (let i = 0; i < els.length && i < MAX_BRAND_ELEMENTS && total < MAX_BRAND_CHARS; i++) {
     const el = els[i];
-    const t = el instanceof HTMLImageElement ? `${el.alt} ${el.title}` : el.textContent ?? "";
+    const t = includeImgAttrs && el instanceof HTMLImageElement ? `${el.alt} ${el.title}` : el.textContent ?? "";
     pieces.push(t);
     total += t.length;
   }
-  const text = fold(pieces.join(" \n ")).slice(0, MAX_BRAND_CHARS);
+  return fold(pieces.join(" \n ")).slice(0, MAX_BRAND_CHARS);
+}
+
+/** Sayfa başlığı, başlıklar ve görsel açıklamalarında geçen marka id'leri (en fazla 20). */
+export function findBrandHits(doc: Document): string[] {
+  const text = collectHeadingText(doc, "h1, h2, h3, img[alt], img[title]", true);
   const compact = text.replace(/[\s-]+/g, "");
   const hits: string[] = [];
   for (const b of BRANDS) {
@@ -97,6 +118,17 @@ export function findBrandHits(doc: Document): string[] {
   return hits;
 }
 
+/** Sayfa başlığı, başlıklar ve form etiketlerinde geçen tuzak ifade kimlikleri (en fazla 10). */
+export function findScamPhrases(doc: Document): string[] {
+  const text = collectHeadingText(doc, "h1, h2, h3, legend, label, button", false);
+  const hits: string[] = [];
+  for (const [id, re] of SCAM_PHRASE_RULES) {
+    if (re.test(text)) hits.push(id);
+    if (hits.length >= 10) break;
+  }
+  return hits;
+}
+
 function sameSite(a: string, b: string): boolean {
   return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
 }
@@ -105,12 +137,14 @@ export function collectSignals(doc: Document, pageUrl: string): DomSignals {
   const s: DomSignals = {
     has_card_field: false, has_cvv_field: false, has_expiry_field: false, has_tckn_field: false,
     has_sms_code_field: false, has_password_field: false, form_action_external: false,
-    is_https: pageUrl.startsWith("https:"), brand_hits: [],
+    is_https: pageUrl.startsWith("https:"), brand_hits: [], has_text_input: false, scam_phrases: [],
   };
   let pageHost = "";
   try { pageHost = new URL(pageUrl).hostname; } catch { /* yoksay */ }
   const fields = Array.from(doc.querySelectorAll("input, select, textarea")).slice(0, MAX_FIELDS);
   for (const el of fields) {
+    const type = el instanceof HTMLInputElement ? (el.getAttribute("type") ?? "text").toLowerCase() : "";
+    if (!IGNORED_TYPES.has(type)) s.has_text_input = true;
     const kind = classifyField(el);
     if (!kind) continue;
     if (kind === "CARD") s.has_card_field = true;
@@ -129,5 +163,6 @@ export function collectSignals(doc: Document, pageUrl: string): DomSignals {
     }
   }
   s.brand_hits = findBrandHits(doc);
+  s.scam_phrases = findScamPhrases(doc);
   return s;
 }

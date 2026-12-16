@@ -147,7 +147,8 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
   const scan = () => {
     if (!deps.isTop || st.trusted) return;
     const s = collectSignals(doc, deps.pageUrl);
-    if (!anySensitive(s)) return;
+    const hasBrandForm = !!(s.has_text_input && s.brand_hits.length > 0);
+    if (!anySensitive(s) && !hasBrandForm) return;
     const key = JSON.stringify(s);
     if (key === lastSent) return;
     lastSent = key;

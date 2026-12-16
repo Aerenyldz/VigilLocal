@@ -22,7 +22,7 @@ function area() {
 
 export function installChromeFake() {
   const fake = {
-    runtime: { id: "x".repeat(32), getURL: (p: string) => `chrome-extension://${"a".repeat(32)}/${p}`,
+    runtime: { id: "x".repeat(32), getURL: (p: string) => `chrome-extension://${"a".repeat(32)}/${p}`, reload: vi.fn(),
       onMessage: event(), onStartup: event(), onInstalled: event(), sendMessage: vi.fn(async (_m: unknown) => null) },
     storage: { session: area(), local: area() },
     tabs: { update: vi.fn(async (_tabId: number, _props: { url: string }) => ({})), goBack: vi.fn(async () => {}), sendMessage: vi.fn(async (_tabId: number, _m: unknown) => undefined), query: vi.fn(async (_q: unknown) => [{ id: 1, url: "https://edevlet-odeme.com/" }]), onRemoved: event() },

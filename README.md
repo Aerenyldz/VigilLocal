@@ -1,101 +1,129 @@
-# VigilLocal
+<div align="center">
+  <img src="crates/vigil-app/icons/icon.png" alt="VigilLocal Muhafız Kedi Logosu" width="104" />
+  <h1>VigilLocal</h1>
+  <p><strong>Türkiye odaklı, %100 cihaz içinde çalışan oltalama (phishing) ve sahte ödeme sayfası kalkanı.</strong></p>
+  <p><em>Hiçbir URL, sayfa içeriği, pano metni, dosya veya form girdisi cihazdan dışarı çıkmaz.</em></p>
+</div>
 
-Türkiye odaklı, %100 yerel çalışan oltalama (phishing) ve sahte ödeme sayfası koruması.
-Hiçbir URL, sayfa içeriği veya kullanıcı girdisi cihazdan dışarı çıkmaz.
+---
 
-- Yol haritası: [docs/ROADMAP.md](docs/ROADMAP.md)
-- Mimari: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/API.md](docs/API.md) · Tehdit modeli: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)
-- Faz 0+1 tasarımı: [docs/superpowers/specs/2026-12-15-vigillocal-faz0-1-design.md](docs/superpowers/specs/2026-12-15-vigillocal-faz0-1-design.md)
+## Neden VigilLocal?
 
-## Parçalar
-| Klasör | Ne yapar? |
-|---|---|
-| `crates/vigil-core` | Analiz çekirdeği (Rust). Kurallar, skor ve gerekçeler burada. Ağa erişimi yok. |
-| `crates/vigil-daemon` | Bilgisayarda çalışan yerel motor. Yalnızca `127.0.0.1:8765` adresini dinler. |
-| `crates/vigil-wasm` | Aynı çekirdeğin tarayıcı sürümü. Motor kapalıyken eklenti bunu kullanır. |
-| `extension/` | Chrome/Edge eklentisi: gezinme kontrolü, engel sayfası, sarı uyarı şeridi ve canlı form kalkanı. |
-| `brand-vault/` | Resmi kurum/banka domainleri, markalar ve Türkçe gerekçe metinleri. |
+Türkiye'de oltalama saldırıları çoğu zaman e-Devlet, PTT/HGS, İSPARK, İBB, İSKİ, İGDAŞ, kargo firmaları ve bankaların taklit edilmesiyle yayılıyor. Üstelik bazı sahte siteler adres çubuğunda hiçbir ipucu vermeden (`zuck.cc` gibi alakasız alan adlarında) ilk adımda yalnızca plaka veya telefon numarası sorup kart bilgisini ikinci adımda istiyor.
 
-## Masaüstü uygulaması (önerilen)
-VigilLocal artık terminal açmadan, normal bir uygulama gibi çalışır. Yerel motor uygulamanın içindedir.
-- Pencereyi kapatınca uygulama saatin yanındaki tepsiye iner ve korumaya devam eder. Tamamen kapatmak için tepsi simgesine sağ tıklayıp "Çıkış"ı seç.
-- Tehdit engellendiğinde ekranın sağ alt köşesinde kedi maskotlu bir uyarı çıkar. Ana pencere ve tepsi simgesi 2 dakika boyunca kırmızıya döner.
-- "Bilgisayar açılınca otomatik başlat" ayarı uygulamanın içindeki anahtardan açılır. Varsayılan olarak kapalıdır.
+**VigilLocal**, tek bir kural çekirdeğini (**Rust**) hem masaüstü uygulamasında hem de tarayıcı eklentisinde (**WebAssembly**) çalıştırarak kullanıcıyı daha bilgi girmeden önce yakalar ve engeller.
+
+## Koruma Katmanları
+
+| Katman | Ne Yapar? | Nasıl Korur? |
+|---|---|---|
+| **Tarayıcı Gezinme Kalkanı** | Chrome/Edge eklentisi açılan adresleri analiz eder | Taklit marka, sahte `.gov.tr`, riskli uzantılar ve tuzak kelimeleri engeller |
+| **Canlı Form ve Sayfa Kalkanı** | Sayfadaki marka, tuzak metin ve form alanlarını inceler | Kart, CVV, T.C. kimlik, SMS kodu, şifre ve sahte kurum formlarına geçit vermez |
+| **Çevrimdışı Çekirdek (WASM)** | Masaüstü uygulaması kapalıyken bile çalışır | Eklenti içindeki Rust→WASM çekirdeğiyle korumayı kesintisiz sürdürür |
+| **Kalkan Tüneli (Yerel DNS)** | Bilgisayardaki tüm uygulamaların DNS isteklerini süzer | WhatsApp, Telegram, oyun veya e-posta fark etmeksizin sahte site bağlantısını keser |
+| **Pano ve Dosya Kalkanı** | Kopyalanan linkleri/IBAN'ları ve İndirilenler'i izler | Pano korsanını (IBAN/kripto değişimi) ve `fatura.pdf.exe` gibi tuzak dosyaları yakalar |
+
+---
+
+## Hızlı Kurulum (Windows Masaüstü + Eklenti)
+
+### 1. Masaüstü Uygulaması (Önerilen)
+
+Gereksinimler: [Rust](https://www.rust-lang.org/tools/install), [wasm-pack](https://rustwasm.github.io/wasm-pack/), [Node.js](https://nodejs.org/) (20+), Python 3.11+ (yalnızca yardımcı betikler için).
 
 ```powershell
 cargo build --release -p vigil-app
-```
-```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\install-windows.ps1
 ```
-Kurulum programı `%LOCALAPPDATA%\Programs\VigilLocal`'a kopyalar, Başlat menüsüne kısayol koyar ve oturum açılınca otomatik başlatır. Durumu görmek için `tools\check-install.ps1`, kaldırmak için aynı kurulum komutuna `-Uninstall` ekle.
 
-**Kalkan tüneli (isteğe bağlı, önerilir):** Uygulamada *Kalkanlar → Kalkan tüneli → Aç* (bir kez yönetici izni ister). Bilgisayardaki her programın bağlanmak istediği site adını kontrol eder; eklenti olmasa bile sahte sitelere bağlantı kurdurmaz. Dakikada bir çalışan bekçi görev, VigilLocal yanıt vermezse yönlendirmeyi kaldırır, internet kesilmez. Durumu görmek için: `tools\check-tunnel.ps1`.
+Kurulum betiği:
+- `VigilLocal.exe` dosyasını `%LOCALAPPDATA%\Programs\VigilLocal` klasörüne kopyalar,
+- Başlat menüsüne kısayol ekler ve oturum açılınca tepside sessizce başlatır,
+- Durumu kontrol etmek için `.\tools\check-install.ps1`, kaldırmak için `-Uninstall` parametresi kullanılabilir.
 
-**Neyi kapsar?**
-- **Tarayıcıda açılan her link:** eklenti yüklüyse. WhatsApp, Telegram, Discord ya da e-postada tıklanan linkler varsayılan tarayıcıda açıldığı için bunlar da kapsanır.
-- **Herhangi bir uygulamada kopyalanan link:** SMS, mesaj veya e-posta metnindeki link kopyalandığı anda kontrol edilir (pano kalkanı).
-- **Sahte ödeme ve giriş formları:** kart, T.C. kimlik, SMS kodu ve şifre alanlarında canlı kalkan devreye girer.
-- **Tüm programların bağlantıları (kalkan tüneli):** tarayıcı, WhatsApp, oyun, e-posta fark etmez; site adı sahteyse bağlantı kurulmaz.
-- **Pano korsanı:** kopyalanan IBAN veya kripto adresi bir zararlı yazılım tarafından fark ettirmeden değiştirilirse uyarır.
-- **Tehlikeli indirmeler:** İndirilenler klasörüne gelen `fatura.pdf.exe` gibi belge kılığındaki programlar.
-Çalıştırılacak dosya: `target\release\VigilLocal.exe`. Popüler site listesini (Tranco) uygulamada kullanmak için `brand-vault/tranco/tranco_top100k.txt` dosyasını `%LOCALAPPDATA%\com.vigillocal.app\` klasörüne kopyala. Uygulama bu listeyi güvenlik nedeniyle yalnızca kendi klasöründen okur. Kurulum paketi (installer) daha sonra eklenecek.
+> **Kalkan Tüneli (İsteğe Bağlı):** Uygulama içinde **Kalkanlar → Kalkan tüneli → Aç** yolunu izleyerek sistem genelinde DNS korumasını açabilirsin (bir kez yönetici izni ister). VigilLocal yanıt vermezse bekçi görev yönlendirmeyi 1 dakika içinde otomatik kaldırır; internetin kesilmez. Durum kontrolü için: `.\tools\check-tunnel.ps1`.
 
-## Kurulum (geliştirici)
-Gerekenler: Rust (stable), `wasm-pack`, Node 24, Python 3.11 (yalnızca araçlar için).
+### 2. Chrome / Edge Eklentisi
 
 ```powershell
-cargo build --release -p vigil-daemon
-```
-```powershell
-cd extension; npm install; npm run build
+cd extension
+npm install
+npm run build
 ```
 
-## Çalıştırma
-1. Yerel motoru başlat (repo kökünden):
-   ```powershell
-   cargo run --release -p vigil-daemon
-   ```
-2. Chrome veya Edge'de `chrome://extensions` (Edge: `edge://extensions`) sayfasını aç. **Geliştirici modu**nu aç, **Paketlenmemiş öğe yükle** ile `extension/dist` klasörünü seç.
-3. İsteğe bağlı: eklenti ID'sini motora sabitle (yalnızca bu eklenti erişebilsin):
-   ```powershell
-   $env:VIGIL_ALLOWED_EXTENSION_IDS = "<eklenti-id>"; cargo run --release -p vigil-daemon
-   ```
+1. Tarayıcıda `chrome://extensions` (Edge için `edge://extensions`) adresini aç.
+2. Sağ üstten **Geliştirici modu**nu aç.
+3. **Paketlenmemiş öğe yükle** butonuna basıp `extension/dist` klasörünü seç.
+4. Eklenti, `extension/dist` yeniden derlendiğinde 30 saniye içinde kendini otomatik yeniler.
 
-### İsteğe bağlı: Tranco popüler site listesi
-Popüler sitelerin daha hızlı "güvenli" sayılması için **tek seferlik** indirme yapılır (tranco-list.eu). Liste yalnızca `brand-vault/tranco/` altına yazılır; çalışma anında ağa çıkılmaz.
+### İsteğe Bağlı: Popüler Site Listesi (Tranco)
+
+Bilinen popüler sitelerin daha hızlı güvenli sayılması için tek seferlik liste indirebilirsin (çalışma anında ağa çıkılmaz):
+
 ```powershell
 py -3.11 tools/fetch_tranco.py
+cd extension; npm run build
 ```
-Ardından eklentiyi yeniden derle (`npm run build`) ve motoru yeniden başlat.
 
-## Testler
+---
+
+## Proje Yapısı
+
+| Klasör | İçerik |
+|---|---|
+| `crates/vigil-core` | Sıfır ağ bağımlılıklı analiz çekirdeği (URL, DOM, dosya, pano kuralları ve skor motoru) |
+| `crates/vigil-daemon` | Yalnızca `127.0.0.1:8765` üzerinde çalışan yerel HTTP servisi ve DNS kalkanı |
+| `crates/vigil-wasm` | Eklenti için WebAssembly derleme hedefi |
+| `crates/vigil-app` | Tauri tabanlı masaüstü arayüzü, tepsi simgesi, köşe uyarı pop-up'ı ve izleyiciler |
+| `extension/` | Manifest V3 Chrome/Edge eklentisi (koyu yeşil bekçi kedi arayüzü + içerik kalkanı) |
+| `brand-vault/` | Kurum/banka listeleri, güvenilir domainler, riskli uzantılar ve Türkçe gerekçe metinleri |
+| `docs/` | [Mimari](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Tehdit Modeli](docs/THREAT_MODEL.md) · [Yol Haritası](docs/ROADMAP.md) |
+
+---
+
+## Geliştirici Testleri
+
 ```powershell
+# Rust çalışma alanı testleri
 cargo test --workspace
-```
-```powershell
+
+# WebAssembly çekirdek testleri
 wasm-pack test --node crates/vigil-wasm
-```
-```powershell
-cd extension; npm test; npx tsc --noEmit
-```
-```powershell
-cd tools; py -3.11 -m unittest test_fetch_tranco
+
+# Eklenti testleri ve tip kontrolü
+cd extension
+npm test
+npx tsc --noEmit
+
+# Python yardımcı testleri
+cd ..\tools
+py -3.11 -m unittest test_fetch_tranco
 ```
 
-## Uçtan uca deneme (elle)
-Chrome, `*.localhost` ile biten her adresi bu bilgisayara yönlendirir. Sahte sayfaları yerelde aç:
+### Yerel Test Sayfalarıyla Elle Deneme
+
 ```powershell
 py -3.11 -m http.server 8000 --bind 127.0.0.1 --directory testdata/pages
 ```
 
-Not: Test sayfaları `http` ile açılır. Motor açıkken hassas form içeren sayfalar "şifreli olmayan bağlantıda hassas form" sinyali de alır, bu yüzden bazıları doğrudan engellenir. Form kalkanını tek başına görmek için 4. ve 5. satırları **motor kapalıyken** dene.
+| # | Test Adresi | Beklenen Sonuç |
+|---|---|---|
+| 1 | `http://hgs.ptt.gov.tr.odeme-panel.localhost:8000/fake_hgs.html` | Kırmızı engel sayfası (hem motor açıkken hem kapalıyken) |
+| 2 | `http://ziraat-giris.localhost:8000/fake_bank_login.html` | Sarı uyarı şeridi → analiz bitince engel sayfası / form kalkanı |
+| 3 | `http://kucukforum.localhost:8000/plain_forum_login.html` | Motor açıkken `http` uyarısı; şifre alanında kalkan çıkmaz |
+| 4 | `http://kucukdukkan.localhost:8000/card_shop.html` | Kart alanında kırmızı form kalkanı |
+| 5 | `http://kucukdukkan.localhost:8000/late_card_field.html` | 2 sn sonra eklenen kart alanında kalkan |
 
-| # | Adres | Motor açık | Motor kapalı |
-|---|---|---|---|
-| 1 | `http://hgs.ptt.gov.tr.odeme-panel.localhost:8000/fake_hgs.html` | Kırmızı engel sayfası | Kırmızı engel sayfası (çevrimdışı çekirdek) |
-| 2 | `http://ziraat-giris.localhost:8000/fake_bank_login.html` | Önce sarı şerit; sayfa analizi bitince (<1 sn) engel sayfası. Daha önce T.C. kimlik alanına tıklanırsa kırmızı kalkan | Sarı şerit; T.C. kimlik veya şifre alanında kırmızı kalkan |
-| 3 | `http://kucukforum.localhost:8000/plain_forum_login.html` | Sarı şerit (şifre, şifresiz bağlantıda); şifre alanında kalkan **yok**; "Giriş" kilitli | Hiçbir uyarı yok |
-| 4 | `http://kucukdukkan.localhost:8000/card_shop.html` | Engel sayfası (http üzerinde kart formu) | Kart alanında kırmızı kalkan; "devam et" sonrası aynı sekmede 30 dk sessiz |
-| 5 | `http://kucukdukkan.localhost:8000/late_card_field.html` | 2 sn sonra alan gelince engel sayfası | 2 sn sonra gelen kart alanında kırmızı kalkan |
-| 6 | Motoru kapat, 1 dk bekle | Rozet "OFF" | — |
+---
+
+## Gizlilik Sözü
+
+- **Veri çıkışı yok:** Ziyaret edilen adresler, sayfa metinleri, kopyalanan yazılar ve indirilen dosya adları hiçbir sunucuya gönderilmez.
+- **Hassas girdi saklanmaz:** Kart numarası, T.C. kimlik, şifre ve SMS kodları yalnızca tarayıcı içinde anlık desen kontrolünden geçer; diske veya günlüğe yazılmaz.
+- **Oturum belleği:** Olay geçmişi yalnızca uygulama açıkken bellekte tutulur.
+
+## Katkıda Bulunma ve Lisans
+
+Türkiye'de sık taklit edilen yeni kurum/marka önerilerini veya sahte alan adı kalıplarını `brand-vault/` altına Issue / Pull Request olarak ekleyebilirsin.
+
+Bu proje [MIT Lisansı](LICENSE) ile açık kaynak olarak sunulmaktadır.

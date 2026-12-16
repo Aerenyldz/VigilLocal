@@ -1,5 +1,5 @@
 // Arka plan mantığı (spec §7.1): gezinme kontrolü, içerik betiği mesajları, rozet ve sağlık durumu.
-import { checkUrlOffline, isTrustedHost } from "../lib/core";
+import { checkDomOffline, checkUrlOffline, isTrustedHost } from "../lib/core";
 import { checkDom, checkUrl, health } from "../lib/daemon_client";
 import * as state from "../lib/state";
 import type { DomSignals, Verdict, VerdictKind } from "../lib/types";
@@ -103,7 +103,8 @@ export async function handleMessage(msg: Msg, sender: Sender): Promise<unknown> 
       const url = String(msg.url ?? sender.url ?? "");
       const domain = domainOf(url);
       if (!domain || (await isTrustedOrException(url)) || (await state.hasPass(tabId, domain))) return null;
-      const v = await checkDom(url, msg.signals as DomSignals);
+      const signals = msg.signals as DomSignals;
+      const v = (await checkDom(url, signals)) ?? checkDomOffline(url, signals);
       if (!v) return null;
       const prev = await state.getTabState(tabId);
       const rank = { ALLOW: 0, WARN: 1, BLOCK: 2 } as const;
@@ -141,7 +142,24 @@ export async function handleMessage(msg: Msg, sender: Sender): Promise<unknown> 
   }
 }
 
+declare const __VIGIL_BUILD_ID__: string | undefined;
+
+export async function checkSelfUpdate(currentBuildId = typeof __VIGIL_BUILD_ID__ !== "undefined" ? __VIGIL_BUILD_ID__ : "dev"): Promise<boolean> {
+  if (currentBuildId === "dev") return false;
+  try {
+    const r = await fetch(chrome.runtime.getURL("build.json"), { cache: "no-store" });
+    if (!r.ok) return false;
+    const disk = (await r.json()) as { buildId?: string };
+    if (disk.buildId && disk.buildId !== currentBuildId) {
+      chrome.runtime.reload();
+      return true;
+    }
+  } catch { /* testlerde veya build.json yoksa sessizce geç */ }
+  return false;
+}
+
 export async function refreshHealth(): Promise<boolean> {
+  if (await checkSelfUpdate()) return false;
   const up = await health();
   await state.setDaemonUp(up);
   await chrome.action.setBadgeText({ text: up ? "" : "OFF" });

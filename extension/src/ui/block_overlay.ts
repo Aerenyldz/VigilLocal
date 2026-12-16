@@ -1,4 +1,5 @@
 // Kırmızı tam ekran kalkan (Shadow DOM: sayfanın CSS'i bozamaz).
+import { catLogoSvg } from "./cat_logo";
 
 export interface ShieldOverlayOptions {
   host: string;
@@ -11,18 +12,31 @@ const COUNTDOWN_S = 5;
 
 const CSS = `
 :host { all: initial; }
-.wrap { position: fixed; inset: 0; z-index: 2147483647; background: #7f1d1d; color: #fff; display: flex;
-  align-items: center; justify-content: center; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
-.card { max-width: 560px; padding: 32px; }
-h1 { font-size: 44px; margin: 0 0 8px; letter-spacing: 1px; }
-.host { font-weight: 700; word-break: break-all; }
-ul { padding-left: 20px; }
-.actions { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
-button { font: inherit; padding: 12px 16px; border-radius: 8px; border: 0; cursor: pointer; }
+.wrap {
+  position: fixed; inset: 0; z-index: 2147483647;
+  background: radial-gradient(circle at 50% 25%, #450a0a 0%, #140809 70%);
+  color: #fef2f2; display: flex; align-items: center; justify-content: center; padding: 20px;
+  font: 15px/1.5 Inter, "Segoe UI", system-ui, sans-serif;
+}
+.card {
+  max-width: 560px; width: 100%; padding: 28px 30px; border-radius: 20px;
+  background: #21090c; border: 1.5px solid rgba(239, 68, 68, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+.head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.logo { flex-shrink: 0; display: grid; place-items: center; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: #fca5a5; }
+h1 { font-size: 36px; margin: 0; line-height: 1.05; letter-spacing: .5px; color: #fff; }
+.host { font-weight: 700; word-break: break-all; color: #fca5a5; }
+ul { padding-left: 20px; margin: 10px 0 0; color: #fecaca; }
+li + li { margin-top: 4px; }
+.actions { display: flex; flex-direction: column; gap: 11px; margin-top: 22px; }
+button { font: inherit; padding: 12px 16px; border-radius: 10px; border: 0; cursor: pointer; }
 .leave { background: #fff; color: #7f1d1d; font-weight: 700; }
-.proceed { background: transparent; color: #fecaca; border: 1px solid #fecaca; }
+.leave:hover { background: #fee2e2; }
+.proceed { background: transparent; color: #fecaca; border: 1px solid rgba(254, 202, 202, 0.45); }
 .proceed:disabled { opacity: .5; cursor: not-allowed; }
-label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: #fecaca; }
 `;
 
 export function showShieldOverlay(opts: ShieldOverlayOptions): { close(): void } {
@@ -33,7 +47,13 @@ export function showShieldOverlay(opts: ShieldOverlayOptions): { close(): void }
   root.innerHTML = `<style>${CSS}</style>
   <div class="wrap" role="alertdialog" aria-modal="true" aria-labelledby="t">
     <div class="card">
-      <h1 id="t">DUR!</h1>
+      <div class="head">
+        <div class="logo">${catLogoSvg("threat", 64, true)}</div>
+        <div>
+          <div class="eyebrow">VigilLocal · Koruma Kalkanı</div>
+          <h1 id="t">DUR!</h1>
+        </div>
+      </div>
       <p>Bu sayfaya (<span class="host"></span>) kişisel veya ödeme bilgisi girmeden önce okuyun:</p>
       <ul class="lines"></ul>
       <div class="actions">

@@ -72,4 +72,6 @@ test("popup shows engine status, tab verdict and removable exceptions", async ()
   await new Promise((r) => setTimeout(r, 0));
   expect(await state.listExceptions()).toEqual([]);
   expect(document.body.textContent).not.toContain("kucukdukkan.com");
+  expect(document.body.dataset.mode).toBe("warn");
+  expect(document.querySelectorAll("svg").length).toBeGreaterThanOrEqual(2);
 });

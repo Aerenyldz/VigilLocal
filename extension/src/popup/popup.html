@@ -4,10 +4,146 @@
     <meta charset="utf-8" />
     <title>VigilLocal</title>
     <style>
-      body { font: 14px/1.4 system-ui, "Segoe UI", sans-serif; width: 320px; margin: 12px; }
-      h2 { font-size: 15px; margin: 8px 0 4px; } h3 { font-size: 13px; margin: 12px 0 4px; }
-      ul { padding-left: 18px; margin: 4px 0; } button { margin-left: 6px; }
+      :root {
+        --bg: #07130e;
+        --surface: #0d1f17;
+        --surface-2: #122b20;
+        --border: #1e3a2d;
+        --accent: #34d399;
+        --accent-soft: rgba(52, 211, 153, 0.14);
+        --text: #e7f5ee;
+        --muted: #9dbfae;
+        --mascot-bg: #1d4ed8;
+        --mascot-ring: #3b82f6;
+        --danger: #ef4444;
+        --warn: #f59e0b;
+        color-scheme: dark;
+      }
+      body[data-mode="warn"] {
+        --accent: #fbbf24;
+        --accent-soft: rgba(245, 158, 11, 0.16);
+        --mascot-bg: #b45309;
+        --mascot-ring: #f59e0b;
+      }
+      body[data-mode="threat"] {
+        --bg: #140809;
+        --surface: #21090c;
+        --surface-2: #2b0c10;
+        --border: #5b1a20;
+        --accent: #f87171;
+        --accent-soft: rgba(239, 68, 68, 0.18);
+        --muted: #f0b4b4;
+        --mascot-bg: #b91c1c;
+        --mascot-ring: #ef4444;
+      }
+      body[data-mode="down"] {
+        --bg: #0e1112;
+        --surface: #161b1d;
+        --surface-2: #1c2326;
+        --border: #2d3639;
+        --accent: #9ca3af;
+        --accent-soft: rgba(156, 163, 175, 0.15);
+        --muted: #a3acb0;
+        --mascot-bg: #374151;
+        --mascot-ring: #6b7280;
+      }
+      * { box-sizing: border-box; }
+      body {
+        width: 364px;
+        margin: 0;
+        padding: 14px;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.45 Inter, "Segoe UI", system-ui, sans-serif;
+      }
+      .wrap { display: flex; flex-direction: column; gap: 11px; }
+      .header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .brand { display: flex; align-items: center; gap: 9px; }
+      .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; flex-shrink: 0; }
+      .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -.3px; line-height: 1.1; }
+      .brand-name span { color: var(--accent); }
+      .brand-sub { font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        white-space: nowrap;
+      }
+      .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; }
+      .dot.off { background: #9ca3af; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        padding: 12px 13px;
+      }
+      .hero { display: flex; align-items: center; gap: 12px; }
+      .mascot {
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--mascot-ring) 32%, var(--mascot-bg)), var(--mascot-bg));
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--mascot-ring) 25%, transparent);
+      }
+      .hero-body { flex: 1; min-width: 0; }
+      .host { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      h2 { margin: 2px 0 0; font-size: 15px; line-height: 1.25; }
+      .verdict-tag {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .reasons { margin: 8px 0 0; padding-left: 17px; color: var(--muted); font-size: 12px; }
+      .reasons li + li { margin-top: 3px; }
+      .section-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+      h3 { margin: 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); }
+      .count { font-size: 11px; color: var(--muted); }
+      .trusted-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+      .trusted-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 9px;
+        border-radius: 10px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        font-size: 12.5px;
+      }
+      .trusted-empty { background: transparent !important; border: 0 !important; padding: 2px 0 !important; color: var(--muted); }
+      .domain { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      button.rm {
+        font: inherit;
+        font-size: 11.5px;
+        padding: 3px 9px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      button.rm:hover { border-color: var(--accent); color: var(--accent); }
+      .foot { font-size: 11px; color: var(--muted); text-align: center; opacity: .85; }
     </style>
   </head>
-  <body><main id="app">Yükleniyor…</main><script type="module" src="./popup.ts"></script></body>
+  <body data-mode="safe">
+    <main class="wrap" id="app">Yükleniyor…</main>
+    <script type="module" src="./popup.ts"></script>
+  </body>
 </html>

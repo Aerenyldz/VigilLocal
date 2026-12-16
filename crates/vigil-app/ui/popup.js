@@ -26,7 +26,7 @@ function render(ev) {
   document.getElementById("line2").textContent = b;
   document.getElementById("host").textContent = ev.host;
   const face = document.getElementById("face");
-  face.innerHTML = catSvg("threat", 78);
+  face.innerHTML = catSvg("threat", 72);
   face.style.animation = "none";
   void face.offsetWidth; // animasyonu her uyarıda yeniden oynat
   face.style.animation = "";
