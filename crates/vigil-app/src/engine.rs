@@ -55,7 +55,6 @@ pub fn start(app: AppHandle) {
             }
         }
         refresh(&a);
-        drop(shared);
         loop {
             match rx.recv().await {
                 Ok(ev) => handle_event(&a, ev),

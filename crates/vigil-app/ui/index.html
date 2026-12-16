@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body data-mode="down">
-<div class="app">
-  <header>
+<div class="shell">
+  <aside class="side">
     <div class="brand">
       <div class="brand-mark" id="brand-mark"></div>
       <div>
@@ -16,71 +16,155 @@
         <div class="brand-sub">Cihaz içi koruma</div>
       </div>
     </div>
-    <span class="pill" id="pill" role="status">Başlatılıyor…</span>
-  </header>
+    <nav aria-label="Ana menü">
+      <button data-page="overview" aria-current="page"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Genel bakış</button>
+      <button data-page="events"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Olaylar<span class="count" id="nav-count" hidden></span></button>
+      <button data-page="shields"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Kalkanlar</button>
+      <button data-page="trusted"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Güvenilir siteler</button>
+      <button data-page="settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Ayarlar</button>
+    </nav>
+    <div class="side-foot">
+      <span id="foot-engine"><span class="dot off"></span>Yerel motor başlatılıyor</span>
+      <span id="foot-tunnel"><span class="dot off"></span>Kalkan tüneli</span>
+      <span id="foot-version"></span>
+    </div>
+  </aside>
 
-  <div class="banner" id="engine-error" role="alert" hidden></div>
-
-  <section class="card hero" aria-live="polite">
-    <div class="mascot" id="mascot"></div>
-    <div class="hero-text">
-      <span class="eyebrow" id="eyebrow">Durum</span>
-      <h1 id="headline">Hazırlanıyor</h1>
-      <p id="message">Yerel motor başlatılıyor.</p>
-      <ul id="reasons" hidden></ul>
-      <div class="actions" id="threat-actions" hidden>
-        <button class="primary" id="ack">Tamam, anladım</button>
+  <main>
+    <!-- GENEL BAKIŞ -->
+    <section class="page" data-view="overview">
+      <div class="page-head">
+        <div><h1>Genel bakış</h1><p>Bilgisayarındaki tüm koruma katmanlarının durumu.</p></div>
+        <span class="pill mode" id="pill" role="status">Başlatılıyor…</span>
       </div>
-    </div>
-    <div class="stats">
-      <div><div class="stat-num" id="checked">0</div><div class="stat-label">son 24 saatte kontrol edilen link</div></div>
-      <div><div class="stat-num" id="blocked">0</div><div class="stat-label">engellenen sahte site (7 gün)</div></div>
-    </div>
-  </section>
-
-  <section class="tiles" aria-label="Koruma katmanları">
-    <div class="card tile">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
-      <span class="tile-title">Link süzgeci</span>
-      <span class="tile-note" id="tile-engine">Başlatılıyor…</span>
-    </div>
-    <div class="card tile">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg>
-      <span class="tile-title">Tarayıcı kalkanı</span>
-      <span class="tile-note" id="tile-browser">Eklentiden henüz istek gelmedi</span>
-    </div>
-    <div class="card tile">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
-      <span class="tile-title">Kopyalanan linkler</span>
-      <span class="tile-note" id="tile-clipboard">WhatsApp, Telegram, SMS, e-posta</span>
-    </div>
-    <div class="card tile">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-      <span class="tile-title">Gizlilik</span>
-      <span class="tile-note">Hiçbir veri cihazdan çıkmaz</span>
-    </div>
-  </section>
-
-  <div class="lower">
-    <section class="card events" aria-label="Son olaylar">
-      <h2>Son olaylar</h2>
-      <div id="event-list"><p class="empty">Henüz tehdit yok. Vigi nöbette.</p></div>
+      <div class="banner" id="engine-error" role="alert" hidden></div>
+      <section class="card hero" aria-live="polite">
+        <div class="mascot" id="mascot"></div>
+        <div class="hero-text">
+          <span class="eyebrow" id="eyebrow">Durum</span>
+          <h2 id="headline">Hazırlanıyor</h2>
+          <p id="message">Yerel motor başlatılıyor.</p>
+          <ul id="reasons" hidden></ul>
+          <div id="threat-actions" hidden style="margin-top:8px"><button class="primary" id="ack">Tamam, anladım</button></div>
+        </div>
+      </section>
+      <div class="stats">
+        <div class="card stat"><div class="stat-num" id="st-checked">0</div><div class="stat-label">kontrol edilen link (24 saat)</div></div>
+        <div class="card stat"><div class="stat-num" id="st-blocked">0</div><div class="stat-label">engellenen tehdit (7 gün)</div></div>
+        <div class="card stat"><div class="stat-num" id="st-tunnel">0</div><div class="stat-label">kalkan tünelinden geçen soru</div></div>
+        <div class="card stat"><div class="stat-num" id="st-last">—</div><div class="stat-label">son tehdit</div></div>
+      </div>
+      <div class="section-title"><h3>Koruma katmanları</h3><button class="link" data-goto="shields">Ayrıntılar</button></div>
+      <div class="shield-grid" id="shield-grid"></div>
+      <div class="section-title"><h3>Son olaylar</h3><button class="link" data-goto="events">Tümünü gör</button></div>
+      <div class="card events" id="recent-list"></div>
     </section>
-    <section class="card settings" aria-label="Ayarlar">
-      <h2>Ayarlar</h2>
-      <label class="switch" for="autostart">
-        <span>Bilgisayar açılınca otomatik başlat</span>
-        <input type="checkbox" id="autostart">
-      </label>
-      <label class="switch" for="clipboard">
-        <span>Kopyaladığım linkleri kontrol et</span>
-        <input type="checkbox" id="clipboard">
-      </label>
-      <p class="note">Bir uygulamada link kopyaladığında açmadan önce kontrol edilir. Kopyalanan metin hiçbir yere kaydedilmez.</p>
-      <p class="note">Pencereyi kapatınca VigilLocal saatin yanındaki simgede çalışmaya devam eder. Tamamen kapatmak için simgeye sağ tıklayıp "Çıkış"ı seç.</p>
-      <p class="note" id="autostart-error" role="alert"></p>
+
+    <!-- OLAYLAR -->
+    <section class="page" data-view="events" hidden>
+      <div class="page-head">
+        <div><h1>Olaylar</h1><p>Engellenen ve uyarı verilen her şey. Bir olaya tıklayınca nedenini görürsün.</p></div>
+        <div class="chips" role="group" aria-label="Olay filtresi">
+          <button data-filter="all" aria-pressed="true">Tümü</button>
+          <button data-filter="BLOCK" aria-pressed="false">Engellenen</button>
+          <button data-filter="WARN" aria-pressed="false">Uyarı</button>
+        </div>
+      </div>
+      <div class="card events" id="event-list"></div>
+      <p class="note">Olaylar yalnızca bu oturum boyunca bellekte tutulur; hiçbir yere kaydedilmez veya gönderilmez.</p>
     </section>
-  </div>
+
+    <!-- KALKANLAR -->
+    <section class="page" data-view="shields" hidden>
+      <div class="page-head"><div><h1>Kalkanlar</h1><p>Her katman ayrı çalışır; biri kaçırırsa diğeri yakalar.</p></div></div>
+
+      <section class="card panel" aria-labelledby="p-browser">
+        <div class="panel-head">
+          <div class="panel-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg></div>
+          <div class="grow"><h3 id="p-browser">Tarayıcı ve form kalkanı</h3><div class="state" id="browser-state"></div></div>
+        </div>
+        <p>Chrome eklentisi açtığın her sayfayı kontrol eder, sahte sayfayı açtırmaz. Kart, T.C. kimlik, SMS kodu ve şifre isteyen sahte formların önüne kırmızı perde çeker. Sayfanın içini görebilen tek katman budur.</p>
+        <div id="browser-help">
+          <ol class="steps">
+            <li>Chrome'da adres çubuğuna <code>chrome://extensions</code> yaz.</li>
+            <li>Sağ üstteki <b>Geliştirici modu</b>nu aç.</li>
+            <li><b>Paketlenmemiş öğe yükle</b> ile <code>VigilLocal\extension\dist</code> klasörünü seç.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="card panel" aria-labelledby="p-tunnel">
+        <div class="panel-head">
+          <div class="panel-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+          <div class="grow"><h3 id="p-tunnel">Kalkan tüneli</h3><div class="state" id="tunnel-state"></div></div>
+          <button id="tunnel-btn">Aç</button>
+        </div>
+        <p>Bilgisayarın kapısında duran bekçi. Herhangi bir program (tarayıcı, WhatsApp, oyun, e-posta) bir siteye bağlanmak istediğinde site adına bakar; sahteyse bağlantıyı kurdurmaz. Eklenti olmasa bile çalışır. İnternet trafiğin hiçbir yere gönderilmez; sorular her zamanki DNS'ine aynen iletilir.</p>
+        <div class="kv" id="tunnel-kv"></div>
+        <p class="note">Açarken ve kapatırken Windows bir kez yönetici izni ister. Dakikada bir çalışan bekçi görev, VigilLocal yanıt vermezse yönlendirmeyi kaldırır: internetin asla kesilmez. SplitWire (dnscrypt-proxy, zapret) ile uyumludur.</p>
+        <p class="error" id="tunnel-error" role="alert"></p>
+      </section>
+
+      <section class="card panel" aria-labelledby="p-clip">
+        <div class="panel-head">
+          <div class="panel-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/></svg></div>
+          <div class="grow"><h3 id="p-clip">Pano kalkanı</h3><div class="state" id="clip-state"></div></div>
+          <label class="switch" title="Pano kalkanı"><input type="checkbox" id="clipboard" aria-label="Pano kalkanını aç veya kapat"><span></span></label>
+        </div>
+        <p>Bir uygulamada (WhatsApp, Telegram, SMS, e-posta) link kopyaladığında açmadan önce kontrol eder. Kopyaladığın IBAN ya da kripto adresi bir zararlı yazılım tarafından fark ettirmeden değiştirilirse (pano korsanı) hemen uyarır. Kopyalanan metin hiçbir yere kaydedilmez.</p>
+      </section>
+
+      <section class="card panel" aria-labelledby="p-file">
+        <div class="panel-head">
+          <div class="panel-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg></div>
+          <div class="grow"><h3 id="p-file">Dosya kalkanı</h3><div class="state" id="file-state"></div></div>
+          <label class="switch" title="Dosya kalkanı"><input type="checkbox" id="files" aria-label="Dosya kalkanını aç veya kapat"><span></span></label>
+        </div>
+        <p>İndirilenler klasörüne gelen dosyaların adına bakar. "fatura.pdf.exe" gibi belge kılığına girmiş programları, adını ters gösteren gizli karakter hilesini ve "e-Devlet", "kargo", "dekont" adlı sahte programları yakalar. Dosyaların içi okunmaz.</p>
+      </section>
+    </section>
+
+    <!-- GÜVENİLİR SİTELER -->
+    <section class="page" data-view="trusted" hidden>
+      <div class="page-head"><div><h1>Güvenilir siteler</h1><p>Yanlışlıkla engellenen bir siteyi buraya eklersen kalkan tüneli onu engellemez.</p></div></div>
+      <section class="card panel">
+        <form class="trust-form" id="trust-form">
+          <input id="trust-input" placeholder="ornek.com" aria-label="Güvenilir site adresi" autocomplete="off">
+          <button class="primary" type="submit">Ekle</button>
+        </form>
+        <p class="error" id="trust-error" role="alert"></p>
+        <ul class="trusted" id="trusted-list"></ul>
+        <p class="note">Tarayıcı eklentisinin kendi "bu siteye güven" listesi eklentinin içinde tutulur.</p>
+      </section>
+    </section>
+
+    <!-- AYARLAR -->
+    <section class="page" data-view="settings" hidden>
+      <div class="page-head"><div><h1>Ayarlar</h1><p>Uygulamanın nasıl çalıştığı ve gizlilik.</p></div></div>
+      <section class="card panel">
+        <div class="setting">
+          <div><b>Bilgisayar açılınca otomatik başlat</b><div class="note">VigilLocal saatin yanındaki simgede sessizce başlar.</div></div>
+          <label class="switch"><input type="checkbox" id="autostart" aria-label="Otomatik başlatmayı aç veya kapat"><span></span></label>
+        </div>
+        <div class="setting">
+          <div><b>Pencereyi kapatınca</b><div class="note">Uygulama kapanmaz, korumaya devam eder. Tamamen kapatmak için simgeye sağ tıklayıp "Çıkış"ı seç.</div></div>
+        </div>
+        <p class="error" id="settings-error" role="alert"></p>
+      </section>
+      <section class="card panel">
+        <h3 style="margin:0">Gizlilik</h3>
+        <ul class="steps">
+          <li>Tüm analiz bu bilgisayarda yapılır; hiçbir link, sayfa, dosya veya pano metni dışarı gönderilmez.</li>
+          <li>Kart numarası, şifre ve T.C. kimlik gibi yazdıkların hiçbir zaman saklanmaz.</li>
+          <li>Olaylar yalnızca bellekte tutulur; uygulama kapanınca silinir.</li>
+        </ul>
+      </section>
+      <section class="card panel">
+        <h3 style="margin:0">Hakkında</h3>
+        <div class="kv" id="about-kv"></div>
+      </section>
+    </section>
+  </main>
 </div>
 <script type="module" src="app.js"></script>
 </body>
