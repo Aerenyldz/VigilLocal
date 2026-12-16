@@ -25,6 +25,15 @@ VigilLocal artık terminal açmadan, normal bir uygulama gibi çalışır. Yerel
 ```powershell
 cargo build --release -p vigil-app
 ```
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\install-windows.ps1
+```
+Kurulum programı `%LOCALAPPDATA%\Programs\VigilLocal`'a kopyalar, Başlat menüsüne kısayol koyar ve oturum açılınca otomatik başlatır. Durumu görmek için `tools\check-install.ps1`, kaldırmak için aynı kurulum komutuna `-Uninstall` ekle.
+
+**Neyi kapsar?**
+- **Tarayıcıda açılan her link:** eklenti yüklüyse. WhatsApp, Telegram, Discord ya da e-postada tıklanan linkler varsayılan tarayıcıda açıldığı için bunlar da kapsanır.
+- **Herhangi bir uygulamada kopyalanan link:** SMS, mesaj veya e-posta metnindeki link kopyalandığı anda kontrol edilir (pano kalkanı).
+- **Sahte ödeme ve giriş formları:** kart, T.C. kimlik, SMS kodu ve şifre alanlarında canlı kalkan devreye girer.
 Çalıştırılacak dosya: `target\release\VigilLocal.exe`. Popüler site listesini (Tranco) uygulamada kullanmak için `brand-vault/tranco/tranco_top100k.txt` dosyasını `%LOCALAPPDATA%\com.vigillocal.app\` klasörüne kopyala. Uygulama bu listeyi güvenlik nedeniyle yalnızca kendi klasöründen okur. Kurulum paketi (installer) daha sonra eklenecek.
 
 ## Kurulum (geliştirici)
