@@ -37,8 +37,8 @@ pub struct ThreatEvent {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum EngineEvent {
-    /// Bir link/sayfa kontrol edildi (sayaç için).
-    Checked { at_ms: u64 },
+    /// Bir link kontrol edildi (sayaç ve "tarayıcı eklentisi bağlı mı" bilgisi için).
+    Checked { at_ms: u64, kind: CheckKind },
     /// WARN veya BLOCK kararı.
     Threat(ThreatEvent),
 }
@@ -52,7 +52,7 @@ pub fn now_ms() -> u64 {
 pub fn events_for(v: &Verdict, kind: CheckKind, at_ms: u64) -> Vec<EngineEvent> {
     let mut out = Vec::new();
     if matches!(kind, CheckKind::Url | CheckKind::Clipboard) {
-        out.push(EngineEvent::Checked { at_ms });
+        out.push(EngineEvent::Checked { at_ms, kind });
     }
     if v.verdict != VerdictKind::Allow {
         out.push(EngineEvent::Threat(ThreatEvent {

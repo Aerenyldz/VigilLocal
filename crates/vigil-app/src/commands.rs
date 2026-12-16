@@ -1,8 +1,7 @@
 //! Arayüzün çağırabildiği komutlar.
 
-use crate::{engine, settings, shell, view, Shared};
-use std::sync::atomic::Ordering;
-use tauri::{AppHandle, State};
+use crate::{engine, settings, shell, tunnel, view, Shared};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 
 #[tauri::command]
@@ -48,14 +47,48 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
 }
 
 #[tauri::command]
-pub fn get_clipboard_guard(shared: State<'_, Shared>) -> bool {
-    shared.clipboard_guard.load(Ordering::Relaxed)
+pub fn set_clipboard_guard(app: AppHandle, shared: State<'_, Shared>, enabled: bool) -> Result<bool, String> {
+    shared.update_settings(|s| s.clipboard_guard = enabled)?;
+    engine::refresh(&app);
+    Ok(enabled)
 }
 
-/// Kopyalanan linkleri kontrol etmeyi aç/kapat; ayar kalıcı olarak saklanır.
 #[tauri::command]
-pub fn set_clipboard_guard(shared: State<'_, Shared>, enabled: bool) -> Result<bool, String> {
-    settings::save(shared.settings_path.as_deref(), &settings::AppSettings { clipboard_guard: enabled })?;
-    shared.clipboard_guard.store(enabled, Ordering::Relaxed);
+pub fn set_file_guard(app: AppHandle, shared: State<'_, Shared>, enabled: bool) -> Result<bool, String> {
+    shared.update_settings(|s| s.file_guard = enabled)?;
+    engine::refresh(&app);
     Ok(enabled)
+}
+
+/// "Bu siteye güveniyorum": kalkan tüneli bu alan adını artık engellemez.
+#[tauri::command]
+pub fn add_trusted(app: AppHandle, shared: State<'_, Shared>, domain: String) -> Result<Vec<String>, String> {
+    let d = settings::normalize_domain(&domain).ok_or("Geçerli bir alan adı yaz (ör. ornek.com).")?;
+    let s = shared.update_settings(|s| {
+        if !s.trusted_domains.contains(&d) {
+            s.trusted_domains.push(d.clone());
+        }
+    })?;
+    tunnel::flush_dns_cache();
+    engine::refresh(&app);
+    Ok(s.trusted_domains)
+}
+
+#[tauri::command]
+pub fn remove_trusted(app: AppHandle, shared: State<'_, Shared>, domain: String) -> Result<Vec<String>, String> {
+    let s = shared.update_settings(|s| s.trusted_domains.retain(|x| *x != domain))?;
+    tunnel::flush_dns_cache();
+    engine::refresh(&app);
+    Ok(s.trusted_domains)
+}
+
+/// Kalkan tünelini açar/kapatır. Windows yönetici izni (UAC) penceresi açılır; kullanıcı onaylamazsa hiçbir şey
+/// değişmez. Uzun sürebileceği için arayüzü kilitlememek adına ayrı iş parçacığında çalışır.
+#[tauri::command]
+pub async fn set_tunnel(app: AppHandle, enabled: bool) -> Result<tunnel::TunnelStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || tunnel::set_enabled_elevated(enabled))
+        .await
+        .map_err(|e| e.to_string())??;
+    engine::refresh(&app);
+    Ok(app.state::<Shared>().tunnel.status())
 }

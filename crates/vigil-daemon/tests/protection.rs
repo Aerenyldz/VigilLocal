@@ -23,9 +23,9 @@ fn starts_safe_and_counts_checks_in_last_24h() {
     let mut p = Protection::new();
     p.set_engine_up(true);
     for i in 0..3 {
-        p.on_event(&EngineEvent::Checked { at_ms: T0 + i }, T0 + i);
+        p.on_event(&EngineEvent::Checked { at_ms: T0 + i, kind: CheckKind::Url }, T0 + i);
     }
-    p.on_event(&EngineEvent::Checked { at_ms: T0 - 25 * 3_600_000 }, T0);
+    p.on_event(&EngineEvent::Checked { at_ms: T0 - 25 * 3_600_000, kind: CheckKind::Url }, T0);
     let s = p.snapshot(T0 + 10);
     assert_eq!(s.mode, Mode::Safe);
     assert_eq!(s.checked_24h, 3);
@@ -122,4 +122,14 @@ fn repeated_warn_is_listed_once_but_escalation_to_block_is_listed() {
     assert_eq!(p.snapshot(T0 + 6_000).recent.len(), 1);
     assert!(p.on_event(&threat("kucuk.com", VerdictKind::Block, T0 + 7_000), T0 + 7_000).is_some());
     assert_eq!(p.snapshot(T0 + 7_001).recent.len(), 2);
+}
+
+#[test]
+fn remembers_when_the_browser_extension_last_checked_something() {
+    let mut p = Protection::new();
+    p.set_engine_up(true);
+    p.on_event(&EngineEvent::Checked { at_ms: T0, kind: CheckKind::Clipboard }, T0);
+    assert_eq!(p.snapshot(T0).browser_last_ms, 0, "pano kontrolü tarayıcı sayılmaz");
+    p.on_event(&EngineEvent::Checked { at_ms: T0 + 5, kind: CheckKind::Url }, T0 + 5);
+    assert_eq!(p.snapshot(T0 + 6).browser_last_ms, T0 + 5);
 }

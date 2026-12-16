@@ -1,6 +1,6 @@
 //! Yerel motoru uygulamanın içinde başlatır ve olaylarını koruma durumuna işler.
 
-use crate::{shell, view, Shared};
+use crate::{file_watch, shell, tunnel, view, Shared};
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
@@ -28,6 +28,8 @@ pub fn start(app: AppHandle) {
         let addr = SocketAddr::from((LISTEN_ADDR, settings.port));
         let (tx, mut rx) = broadcast::channel::<EngineEvent>(256);
         let shared = a.state::<Shared>();
+        // Kalkan tüneli (127.0.0.2:53) motordan bağımsızdır: yerel motor adresi doluysa bile çalışır.
+        tunnel::start(&shared.tunnel, Arc::clone(&shared.vault), tx.clone()).await;
         match tokio::net::TcpListener::bind(addr).await {
             Ok(listener) => {
                 shared.protection.lock().unwrap().set_engine_up(true);
@@ -53,6 +55,7 @@ pub fn start(app: AppHandle) {
             }
         }
         refresh(&a);
+        drop(shared);
         loop {
             match rx.recv().await {
                 Ok(ev) => handle_event(&a, ev),
@@ -97,5 +100,15 @@ pub fn current_status(app: &AppHandle) -> view::StatusView {
     let shared = app.state::<Shared>();
     let snap = shared.protection.lock().unwrap().snapshot(now_ms());
     let err = shared.engine_error.lock().unwrap().clone();
-    view::status_view(&snap, err, &shared.vault)
+    let prefs = shared.settings.lock().unwrap().clone();
+    let shields = view::ShieldsView {
+        browser_connected: view::browser_connected(snap.browser_last_ms),
+        browser_last_ms: snap.browser_last_ms,
+        clipboard: prefs.clipboard_guard,
+        files: prefs.file_guard,
+        files_dir: file_watch::watched_dir().map(|d| d.display().to_string()),
+        tunnel: shared.tunnel.status(),
+        trusted_domains: prefs.trusted_domains,
+    };
+    view::status_view(&snap, err, &shared.vault, shields)
 }

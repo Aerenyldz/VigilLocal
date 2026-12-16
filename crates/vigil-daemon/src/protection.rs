@@ -1,7 +1,7 @@
 //! Koruma durumu: arayüzün güvende (yeşil/mavi), tehdit (kırmızı) veya motor kapalı (gri) görünmesine
 //! karar verir. Saf mantık; zaman dışarıdan verilir, hiçbir şey diske yazılmaz.
 
-use crate::events::{EngineEvent, ThreatEvent};
+use crate::events::{CheckKind, EngineEvent, ThreatEvent};
 use serde::Serialize;
 use std::collections::{HashMap, VecDeque};
 use vigil_core::scoring::VerdictKind;
@@ -32,6 +32,8 @@ pub struct Snapshot {
     pub recent: Vec<ThreatEvent>,
     /// Kırmızı moddaysa tetikleyen olay.
     pub active_threat: Option<ThreatEvent>,
+    /// Tarayıcı eklentisinin son kontrol zamanı (0 = hiç). Arayüz "eklenti bağlı mı?" der.
+    pub browser_last_ms: u64,
 }
 
 #[derive(Debug, Default)]
@@ -43,6 +45,7 @@ pub struct Protection {
     threat_until_ms: u64,
     active_threat: Option<ThreatEvent>,
     last_popup: HashMap<String, u64>,
+    browser_last_ms: u64,
 }
 
 impl Protection {
@@ -63,7 +66,10 @@ impl Protection {
     /// Olayı işler; pop-up gösterilmesi gerekiyorsa o olayı döner.
     pub fn on_event(&mut self, ev: &EngineEvent, now_ms: u64) -> Option<ThreatEvent> {
         match ev {
-            EngineEvent::Checked { at_ms } => {
+            EngineEvent::Checked { at_ms, kind } => {
+                if *kind == CheckKind::Url {
+                    self.browser_last_ms = self.browser_last_ms.max(*at_ms);
+                }
                 self.checks.push_back(*at_ms);
                 self.prune(now_ms);
                 None
@@ -128,6 +134,7 @@ impl Protection {
             blocked_7d: self.blocks.iter().filter(|t| now_ms.saturating_sub(**t) <= WEEK_MS).count(),
             recent: self.recent.iter().cloned().collect(),
             active_threat: if in_threat { self.active_threat.clone() } else { None },
+            browser_last_ms: self.browser_last_ms,
         }
     }
 }
