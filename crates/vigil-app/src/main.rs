@@ -7,7 +7,7 @@ mod shell;
 mod view;
 
 use std::sync::{Arc, Mutex};
-use tauri::WindowEvent;
+use tauri::{Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use vigil_core::Vault;
 use vigil_daemon::protection::{Mode, Protection};
@@ -31,13 +31,6 @@ fn main() {
         // İkinci kez açılırsa yeni kopya başlamaz; mevcut pencere öne gelir.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| shell::show_main(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN_ARG])))
-        .manage(Shared {
-            protection: Mutex::new(Protection::new()),
-            vault: Arc::new(engine::load_vault()),
-            engine_error: Mutex::new(None),
-            last_popup: Mutex::new(None),
-            last_mode: Mutex::new(None),
-        })
         .invoke_handler(tauri::generate_handler![
             commands::get_status,
             commands::acknowledge,
@@ -48,6 +41,15 @@ fn main() {
             commands::set_autostart,
         ])
         .setup(move |app| {
+            // Güvenilir site listesi yalnızca uygulamanın kendi veri klasöründen okunur (çalışma klasöründen asla).
+            let data_dir = app.path().app_local_data_dir().ok();
+            app.manage(Shared {
+                protection: Mutex::new(Protection::new()),
+                vault: Arc::new(engine::load_vault(data_dir.as_deref())),
+                engine_error: Mutex::new(None),
+                last_popup: Mutex::new(None),
+                last_mode: Mutex::new(None),
+            });
             shell::build_tray(app.handle())?;
             let main = shell::ensure_main(app.handle())?;
             if !start_hidden {

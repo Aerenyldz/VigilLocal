@@ -2,7 +2,7 @@
 
 use crate::{shell, view, Shared};
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -10,14 +10,15 @@ use tokio::sync::broadcast::{self, error::RecvError};
 use vigil_core::Vault;
 use vigil_daemon::config::{Settings, LISTEN_ADDR};
 use vigil_daemon::events::{now_ms, EngineEvent};
-use vigil_daemon::{build_app_with_events, load_tranco};
+use vigil_daemon::{build_app_with_events, load_tranco, resolve_tranco_path};
 
-/// Gömülü kural kasası + (varsa) Tranco listesi. Çalışma anında ağ yok.
-pub fn load_vault() -> Vault {
-    let path = std::env::var("VIGIL_TRANCO_PATH")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("brand-vault/tranco/tranco_top100k.txt"));
-    Vault::embedded().clone().with_tranco(load_tranco(&path))
+/// Gömülü kural kasası + (varsa) Tranco listesi. Liste yalnızca mutlak `VIGIL_TRANCO_PATH`'ten ya da
+/// uygulamanın veri klasöründen okunur. Çalışma anında ağ yok.
+pub fn load_vault(data_dir: Option<&Path>) -> Vault {
+    let tranco = resolve_tranco_path(std::env::var("VIGIL_TRANCO_PATH").ok(), data_dir)
+        .map(|p| load_tranco(&p))
+        .unwrap_or_default();
+    Vault::embedded().clone().with_tranco(tranco)
 }
 
 pub fn start(app: AppHandle) {
@@ -31,8 +32,17 @@ pub fn start(app: AppHandle) {
             Ok(listener) => {
                 shared.protection.lock().unwrap().set_engine_up(true);
                 let router = build_app_with_events(settings, Arc::clone(&shared.vault), Some(tx));
+                let srv_app = a.clone();
                 tauri::async_runtime::spawn(async move {
-                    let _ = axum::serve(listener, router).await;
+                    let result = axum::serve(listener, router).await;
+                    // Sunucu beklenmedik biçimde durursa arayüz ve tepsi "motor kapalı"ya (gri) geçer.
+                    let shared = srv_app.state::<Shared>();
+                    shared.protection.lock().unwrap().set_engine_up(false);
+                    *shared.engine_error.lock().unwrap() = Some(match result {
+                        Ok(()) => "Yerel motor durdu. Uygulamayı yeniden başlat.".to_string(),
+                        Err(e) => format!("Yerel motor hata verdi ve durdu: {e}. Uygulamayı yeniden başlat."),
+                    });
+                    refresh(&srv_app);
                 });
             }
             Err(_) => {

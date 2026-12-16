@@ -17,7 +17,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 chrome.tabs.onRemoved.addListener((tabId) => void clearTab(tabId));
 
-chrome.alarms.create("health", { periodInMinutes: 1 });
+// MV3'ün izin verdiği en sık aralık: masaüstü uygulaması açılınca en geç 30 sn içinde yeniden bağlanır.
+chrome.alarms.create("health", { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === "health") void refreshHealth();
 });

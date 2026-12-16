@@ -69,6 +69,20 @@ impl Protection {
                 None
             }
             EngineEvent::Threat(t) => {
+                // Aynı ziyaretin tekrarı (çift kontrol, sayfa yeniden taraması) tek olaydır:
+                // listeye ve sayaca yeniden girmez, yalnızca kırmızı modu tazeler.
+                let repeat = self.recent.iter().any(|r| {
+                    r.registrable_domain == t.registrable_domain
+                        && r.verdict == t.verdict
+                        && t.at_ms.abs_diff(r.at_ms) < POPUP_COOLDOWN_MS
+                });
+                if repeat {
+                    if t.verdict == VerdictKind::Block {
+                        self.threat_until_ms = now_ms + THREAT_HOLD_MS;
+                        self.active_threat = Some(t.clone());
+                    }
+                    return None;
+                }
                 self.recent.push_front(t.clone());
                 self.recent.truncate(MAX_RECENT);
                 if t.verdict != VerdictKind::Block {

@@ -60,7 +60,7 @@ async fn dom_warn_is_a_threat_event_of_kind_dom() {
       "has_expiry_field":false,"has_tckn_field":false,"has_sms_code_field":false,"has_password_field":false,
       "form_action_external":false,"is_https":true,"brand_hits":[]}}"#;
     app.oneshot(post("/v1/check/dom", body)).await.unwrap();
-    let _checked = rx.try_recv().unwrap();
+    // Sayfa analizi "kontrol edilen link" sayacına girmez: ilk olay doğrudan tehdit olayıdır.
     match rx.try_recv().unwrap() {
         EngineEvent::Threat(t) => {
             assert_eq!(t.verdict, VerdictKind::Warn);

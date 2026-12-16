@@ -64,3 +64,15 @@ pub fn load_tranco(path: &Path) -> HashSet<String> {
         .map(|s| s.lines().map(|l| l.trim().to_ascii_lowercase()).filter(|l| !l.is_empty()).collect())
         .unwrap_or_default()
 }
+
+pub const TRANCO_FILE: &str = "tranco_top100k.txt";
+
+/// Tranco listesinin yeri: yalnızca MUTLAK bir `VIGIL_TRANCO_PATH` ya da uygulamanın kendi veri klasörü.
+/// Çalışma klasörüne göre göreli yol ASLA kullanılmaz: başlatıldığı klasöre bırakılan sahte bir liste
+/// oltalama sitelerini "güvenilir" yapabilirdi.
+pub fn resolve_tranco_path(env: Option<String>, data_dir: Option<&Path>) -> Option<std::path::PathBuf> {
+    if let Some(p) = env.map(std::path::PathBuf::from).filter(|p| p.is_absolute()) {
+        return Some(p);
+    }
+    data_dir.map(|d| d.join(TRANCO_FILE))
+}

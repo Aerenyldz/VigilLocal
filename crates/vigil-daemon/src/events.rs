@@ -37,9 +37,13 @@ pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
-/// Bir karar için yayınlanacak olaylar: her zaman `Checked`, WARN/BLOCK ise ayrıca `Threat`.
+/// Bir karar için yayınlanacak olaylar: link kontrolünde `Checked` (sayaç), WARN/BLOCK ise ayrıca `Threat`.
+/// Sayfa (DOM) analizleri link sayılmaz.
 pub fn events_for(v: &Verdict, kind: CheckKind, at_ms: u64) -> Vec<EngineEvent> {
-    let mut out = vec![EngineEvent::Checked { at_ms }];
+    let mut out = Vec::new();
+    if kind == CheckKind::Url {
+        out.push(EngineEvent::Checked { at_ms });
+    }
     if v.verdict != VerdictKind::Allow {
         out.push(EngineEvent::Threat(ThreatEvent {
             at_ms,

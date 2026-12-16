@@ -25,7 +25,7 @@ VigilLocal artık terminal açmadan, normal bir uygulama gibi çalışır. Yerel
 ```powershell
 cargo build --release -p vigil-app
 ```
-Çalıştırılacak dosya: `target\release\VigilLocal.exe`. Kurulum paketi (installer) daha sonra eklenecek.
+Çalıştırılacak dosya: `target\release\VigilLocal.exe`. Popüler site listesini (Tranco) uygulamada kullanmak için `brand-vault/tranco/tranco_top100k.txt` dosyasını `%LOCALAPPDATA%\com.vigillocal.app\` klasörüne kopyala. Uygulama bu listeyi güvenlik nedeniyle yalnızca kendi klasöründen okur. Kurulum paketi (installer) daha sonra eklenecek.
 
 ## Kurulum (geliştirici)
 Gerekenler: Rust (stable), `wasm-pack`, Node 24, Python 3.11 (yalnızca araçlar için).

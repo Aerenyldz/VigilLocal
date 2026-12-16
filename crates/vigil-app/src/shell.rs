@@ -90,6 +90,8 @@ pub fn show_popup(app: &AppHandle, ev: EventView) {
             .skip_taskbar(true)
             .resizable(false)
             .focused(false)
+            // Kullanıcının yazdığı uygulamadan klavye odağını çalmasın; butonlar tıklamayla yine çalışır.
+            .focusable(false)
             .visible(false)
             .build()
         {
