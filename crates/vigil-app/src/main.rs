@@ -1,11 +1,15 @@
 // Release derlemesinde konsol (cmd) penceresi açılmaz.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod clipboard_watch;
 mod commands;
 mod engine;
+mod settings;
 mod shell;
 mod view;
 
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use tauri::{Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
@@ -19,6 +23,9 @@ pub struct Shared {
     pub engine_error: Mutex<Option<String>>,
     pub last_popup: Mutex<Option<view::EventView>>,
     pub last_mode: Mutex<Option<Mode>>,
+    /// Pano kalkanı açık mı (ayarlardan).
+    pub clipboard_guard: AtomicBool,
+    pub settings_path: Option<PathBuf>,
 }
 
 /// Otomatik başlatmada pencere açılmadan tepsiye inmek için verilen argüman.
@@ -39,11 +46,17 @@ fn main() {
             commands::open_main,
             commands::get_autostart,
             commands::set_autostart,
+            commands::get_clipboard_guard,
+            commands::set_clipboard_guard,
         ])
         .setup(move |app| {
             // Güvenilir site listesi yalnızca uygulamanın kendi veri klasöründen okunur (çalışma klasöründen asla).
             let data_dir = app.path().app_local_data_dir().ok();
+            let settings_path = settings::settings_path(data_dir.as_deref());
+            let prefs = settings::load(settings_path.as_deref());
             app.manage(Shared {
+                clipboard_guard: AtomicBool::new(prefs.clipboard_guard),
+                settings_path,
                 protection: Mutex::new(Protection::new()),
                 vault: Arc::new(engine::load_vault(data_dir.as_deref())),
                 engine_error: Mutex::new(None),
@@ -56,6 +69,7 @@ fn main() {
                 main.show()?;
             }
             engine::start(app.handle().clone());
+            clipboard_watch::start(app.handle().clone());
             Ok(())
         })
         // Ana pencerenin kapatma tuşu uygulamayı kapatmaz: tepsiye gizler, koruma sürer.

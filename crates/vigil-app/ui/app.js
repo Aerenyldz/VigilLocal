@@ -42,7 +42,10 @@ function render(s) {
     $("eyebrow").textContent = `Az önce · ${timeOf(s.active.at_ms)}`;
     $("headline").textContent = "Tehdit engellendi!";
     const brand = s.active.brand ? `${s.active.brand} gibi görünen ` : "";
-    $("message").textContent = `${brand}sahte bir sayfa açılmadan durduruldu: ${s.active.host}. Bilgilerin güvende.`;
+    $("message").textContent =
+      s.active.kind === "clipboard"
+        ? `Kopyaladığın link ${brand}sahte bir siteye gidiyor: ${s.active.host}. Açma ve kimseyle paylaşma.`
+        : `${brand}sahte bir sayfa açılmadan durduruldu: ${s.active.host}. Bilgilerin güvende.`;
     setList($("reasons"), s.active.lines);
     threatActions.hidden = false;
   } else if (mode === "down") {
@@ -70,11 +73,12 @@ function render(s) {
       ...s.recent.map((e) => {
         const row = Object.assign(document.createElement("div"), { className: "event" });
         const time = Object.assign(document.createElement("span"), { className: "event-time", textContent: timeOf(e.at_ms) });
+        const source = { url: "Tarayıcı", dom: "Sayfa içeriği", clipboard: "Kopyalanan link" }[e.kind] ?? "";
         const mid = document.createElement("div");
         mid.style.minWidth = "0";
         mid.append(
           Object.assign(document.createElement("div"), { className: "event-host", textContent: e.host }),
-          Object.assign(document.createElement("div"), { className: "event-line", textContent: e.lines[0] ?? "" }),
+          Object.assign(document.createElement("div"), { className: "event-line", textContent: [source, e.lines[0]].filter(Boolean).join(" · ") }),
         );
         const block = e.verdict === "BLOCK";
         const tag = Object.assign(document.createElement("span"), { className: `tag ${block ? "block" : "warn"}`, textContent: block ? "Engellendi" : "Uyarı" });
@@ -95,6 +99,17 @@ autostart.addEventListener("change", async () => {
     autostart.checked = await invoke("set_autostart", { enabled: autostart.checked });
   } catch (err) {
     autostart.checked = !autostart.checked;
+    $("autostart-error").textContent = String(err);
+  }
+});
+
+const clipboard = $("clipboard");
+invoke("get_clipboard_guard").then((on) => { clipboard.checked = !!on; });
+clipboard.addEventListener("change", async () => {
+  try {
+    clipboard.checked = await invoke("set_clipboard_guard", { enabled: clipboard.checked });
+  } catch (err) {
+    clipboard.checked = !clipboard.checked;
     $("autostart-error").textContent = String(err);
   }
 });

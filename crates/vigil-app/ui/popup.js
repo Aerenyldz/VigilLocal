@@ -13,6 +13,9 @@ function schedule() {
 
 function render(ev) {
   if (!ev) return;
+  const copied = ev.kind === "clipboard";
+  document.getElementById("line1").textContent = copied ? "Kopyaladığın link sahte!" : "Tehdit algılandı!";
+  document.getElementById("line2").textContent = copied ? "Açma, kimseyle paylaşma" : "Erişim engellendi";
   document.getElementById("host").textContent = ev.host;
   const face = document.getElementById("face");
   face.innerHTML = catSvg("threat", 78);

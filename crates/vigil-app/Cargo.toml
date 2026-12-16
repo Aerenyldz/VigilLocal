@@ -22,3 +22,5 @@ tauri-plugin-autostart = "2.7"
 tauri-plugin-single-instance = "2.5"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros"] }
 axum = "0.8"
+arboard = { version = "3.7.0", default-features = false }
+windows-sys = { version = "0.61", features = ["Win32_System_DataExchange"] }

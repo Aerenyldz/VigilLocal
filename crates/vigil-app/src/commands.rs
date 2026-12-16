@@ -1,6 +1,7 @@
 //! Arayüzün çağırabildiği komutlar.
 
-use crate::{engine, shell, view, Shared};
+use crate::{engine, settings, shell, view, Shared};
+use std::sync::atomic::Ordering;
 use tauri::{AppHandle, State};
 use tauri_plugin_autostart::ManagerExt;
 
@@ -44,4 +45,17 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
     let r = if enabled { m.enable() } else { m.disable() };
     r.map_err(|e| format!("Otomatik başlatma ayarlanamadı: {e}"))?;
     m.is_enabled().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_clipboard_guard(shared: State<'_, Shared>) -> bool {
+    shared.clipboard_guard.load(Ordering::Relaxed)
+}
+
+/// Kopyalanan linkleri kontrol etmeyi aç/kapat; ayar kalıcı olarak saklanır.
+#[tauri::command]
+pub fn set_clipboard_guard(shared: State<'_, Shared>, enabled: bool) -> Result<bool, String> {
+    settings::save(shared.settings_path.as_deref(), &settings::AppSettings { clipboard_guard: enabled })?;
+    shared.clipboard_guard.store(enabled, Ordering::Relaxed);
+    Ok(enabled)
 }

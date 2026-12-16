@@ -71,7 +71,7 @@ pub fn start(app: AppHandle) {
     });
 }
 
-fn handle_event(app: &AppHandle, ev: EngineEvent) {
+pub fn handle_event(app: &AppHandle, ev: EngineEvent) {
     let shared = app.state::<Shared>();
     let popup = shared.protection.lock().unwrap().on_event(&ev, now_ms());
     if let Some(t) = popup {

@@ -51,8 +51,8 @@
     </div>
     <div class="card tile">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
-      <span class="tile-title">Uygulama linkleri</span>
-      <span class="tile-note">Yakında: WhatsApp, Telegram, e-posta</span>
+      <span class="tile-title">Kopyalanan linkler</span>
+      <span class="tile-note" id="tile-clipboard">WhatsApp, Telegram, SMS, e-posta</span>
     </div>
     <div class="card tile">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
@@ -72,6 +72,11 @@
         <span>Bilgisayar açılınca otomatik başlat</span>
         <input type="checkbox" id="autostart">
       </label>
+      <label class="switch" for="clipboard">
+        <span>Kopyaladığım linkleri kontrol et</span>
+        <input type="checkbox" id="clipboard">
+      </label>
+      <p class="note">Bir uygulamada link kopyaladığında açmadan önce kontrol edilir. Kopyalanan metin hiçbir yere kaydedilmez.</p>
       <p class="note">Pencereyi kapatınca VigilLocal saatin yanındaki simgede çalışmaya devam eder. Tamamen kapatmak için simgeye sağ tıklayıp "Çıkış"ı seç.</p>
       <p class="note" id="autostart-error" role="alert"></p>
     </section>
