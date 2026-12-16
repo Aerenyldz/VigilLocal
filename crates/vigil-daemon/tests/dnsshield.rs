@@ -155,3 +155,24 @@ async fn tcp_queries_are_shielded_too() {
     s.read_exact(&mut resp).await.unwrap();
     assert_eq!(resp[3] & 0x0F, 3);
 }
+
+#[tokio::test]
+async fn health_probe_returns_sentinel_ip_not_nxdomain() {
+    let upstream = fake_upstream().await;
+    let cfg = ShieldConfig {
+        bind: "127.0.0.1:0".parse().unwrap(),
+        upstreams: Arc::new(move || vec![upstream]),
+        vault: Arc::new(Vault::embedded().clone()),
+        events: None,
+        exceptions: Arc::new(RwLock::new(HashSet::new())),
+    };
+    let addr = dnsshield::serve(cfg).await.unwrap().addr;
+    let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let mut buf = [0u8; 512];
+    client.send_to(&query(0x564C, HEALTH_NAME, 1), addr).await.unwrap();
+    let (n, _) = tokio::time::timeout(Duration::from_secs(3), client.recv_from(&mut buf)).await.unwrap().unwrap();
+    assert_eq!(&buf[0..2], &[0x56, 0x4C]);
+    assert_eq!(buf[3] & 0x0F, 0, "sağlık yoklaması NOERROR dönmeli (Google DoH NXDOMAIN ile karışmasın)");
+    assert_eq!(u16::from_be_bytes([buf[6], buf[7]]), 1, "ANCOUNT=1 olmalı");
+    assert_eq!(&buf[n - 4..n], &[127, 0, 0, 2], "yanıt 127.0.0.2 olmalı");
+}

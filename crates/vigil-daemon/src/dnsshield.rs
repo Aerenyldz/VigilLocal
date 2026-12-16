@@ -105,6 +105,19 @@ fn servfail(request: &[u8]) -> Option<Vec<u8>> {
     response_with_rcode(request, 2)
 }
 
+/// Sağlık yoklamasına dış DNS yanıtlarından (NXDOMAIN) kesin ayrılan sabit 127.0.0.2 A kaydı döner.
+pub fn health_answer(request: &[u8]) -> Option<Vec<u8>> {
+    let q = parse_query(request)?;
+    let mut out = Vec::with_capacity(q.question_end + 16);
+    out.extend_from_slice(&request[0..2]);
+    out.push(0x80 | (request[2] & 0x79));
+    out.push(0x80); // RA=1, RCODE=0 (NOERROR)
+    out.extend_from_slice(&[0, 1, 0, 1, 0, 0, 0, 0]); // QD=1, AN=1
+    out.extend_from_slice(&request[12..q.question_end]);
+    out.extend_from_slice(&[0xC0, 0x0C, 0, 1, 0, 1, 0, 0, 0, 0, 0, 4, 127, 0, 0, 2]);
+    Some(out)
+}
+
 pub fn decide(name: &str, vault: &Vault, exceptions: &HashSet<String>) -> Decision {
     if name == HEALTH_NAME {
         return Decision::Health;
@@ -167,7 +180,7 @@ impl Shield {
             self.stats.last_query_ms.store(now_ms(), Ordering::Relaxed);
         }
         match decision {
-            Decision::Health => nxdomain(packet),
+            Decision::Health => health_answer(packet),
             Decision::Block(v) => {
                 self.stats.blocked.fetch_add(1, Ordering::Relaxed);
                 if let Some(tx) = &self.cfg.events {
