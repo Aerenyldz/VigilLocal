@@ -10,6 +10,8 @@ use vigil_core::scoring::{Verdict, VerdictKind};
 pub enum CheckKind {
     Url,
     Dom,
+    /// Herhangi bir uygulamada kopyalanan link (SMS, WhatsApp, e-posta…).
+    Clipboard,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -37,11 +39,11 @@ pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
-/// Bir karar için yayınlanacak olaylar: link kontrolünde `Checked` (sayaç), WARN/BLOCK ise ayrıca `Threat`.
+/// Bir karar için yayınlanacak olaylar: link kontrolünde (tarayıcı veya pano) `Checked` (sayaç), WARN/BLOCK ise ayrıca `Threat`.
 /// Sayfa (DOM) analizleri link sayılmaz.
 pub fn events_for(v: &Verdict, kind: CheckKind, at_ms: u64) -> Vec<EngineEvent> {
     let mut out = Vec::new();
-    if kind == CheckKind::Url {
+    if kind != CheckKind::Dom {
         out.push(EngineEvent::Checked { at_ms });
     }
     if v.verdict != VerdictKind::Allow {

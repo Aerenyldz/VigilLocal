@@ -1,6 +1,7 @@
 //! VigilLocal yerel servisi. Yalnızca 127.0.0.1'de, yalnızca tarayıcı eklentisine hizmet eder.
 
 pub mod cache;
+pub mod clipboard;
 pub mod config;
 pub mod events;
 pub mod guard;
