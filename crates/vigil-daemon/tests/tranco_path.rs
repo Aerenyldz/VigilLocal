@@ -1,5 +1,4 @@
 //! Güvenilir site listesi (Tranco) asla çalışma klasörüne göre aranmaz (liste zehirleme önlemi).
-use std::path::PathBuf;
 use vigil_daemon::resolve_tranco_path;
 
 #[test]
