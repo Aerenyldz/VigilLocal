@@ -13,13 +13,15 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, Semaphore};
 use vigil_core::lexical::analyze_url;
 use vigil_core::scoring::{Verdict, VerdictKind};
 use vigil_core::Vault;
 
 /// Bekçi görevin "kalkan cevap veriyor mu?" yoklaması için ayrılmış ad.
 pub const HEALTH_NAME: &str = "health.vigillocal.invalid";
+/// Eşzamanlı dış UDP iletim sınırı: ağ kesintisi/uyku dönüşü port tükenmesini (Tcpip 4266) önler.
+pub const MAX_IN_FLIGHT_UDP: usize = 128;
 const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(2);
 const CACHE_TTL: Duration = Duration::from_secs(600);
 /// Yerel ağ ve özel alan adları analiz edilmeden iletilir.
@@ -264,6 +266,7 @@ pub async fn serve(cfg: ShieldConfig) -> io::Result<ShieldHandle> {
     });
 
     let (s_udp, sock) = (Arc::clone(&shield), Arc::clone(&udp));
+    let udp_limit = Arc::new(Semaphore::new(MAX_IN_FLIGHT_UDP));
     tokio::spawn(async move {
         let mut buf = vec![0u8; 4096];
         loop {
@@ -273,8 +276,15 @@ pub async fn serve(cfg: ShieldConfig) -> io::Result<ShieldHandle> {
                 let _ = sock.send_to(&answer, from).await;
                 continue;
             }
+            let Ok(permit) = Arc::clone(&udp_limit).try_acquire_owned() else {
+                if let Some(r) = servfail(&packet) {
+                    let _ = sock.send_to(&r, from).await;
+                }
+                continue;
+            };
             let (s2, sock2) = (Arc::clone(&s_udp), Arc::clone(&sock));
             tokio::spawn(async move {
+                let _permit = permit;
                 let resp = match forward_udp(&packet, &s2.upstreams()).await {
                     Some(r) => Some(r),
                     None => servfail(&packet),

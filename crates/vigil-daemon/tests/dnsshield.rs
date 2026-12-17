@@ -176,3 +176,35 @@ async fn health_probe_returns_sentinel_ip_not_nxdomain() {
     assert_eq!(u16::from_be_bytes([buf[6], buf[7]]), 1, "ANCOUNT=1 olmalı");
     assert_eq!(&buf[n - 4..n], &[127, 0, 0, 2], "yanıt 127.0.0.2 olmalı");
 }
+
+#[tokio::test]
+async fn udp_forward_overload_returns_servfail_instead_of_exhausting_ports() {
+    // Hiç yanıt vermeyen bir upstream: aşırı eşzamanlı sorgu geldiğinde port tüketmek yerine SERVFAIL dönmeli.
+    let blackhole = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let bh_addr = blackhole.local_addr().unwrap();
+    let cfg = ShieldConfig {
+        bind: "127.0.0.1:0".parse().unwrap(),
+        upstreams: Arc::new(move || vec![bh_addr]),
+        vault: Arc::new(Vault::embedded().clone()),
+        events: None,
+        exceptions: Arc::new(RwLock::new(HashSet::new())),
+    };
+    let addr = dnsshield::serve(cfg).await.unwrap().addr;
+    let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let total = dnsshield::MAX_IN_FLIGHT_UDP + 20;
+    for i in 0..total {
+        client.send_to(&query(i as u16, &format!("ornek-{i}.com"), 1), addr).await.unwrap();
+    }
+    let mut servfails = 0usize;
+    let mut buf = [0u8; 512];
+    for _ in 0..20 {
+        if let Ok(Ok((n, _))) = tokio::time::timeout(Duration::from_millis(500), client.recv_from(&mut buf)).await {
+            if n >= 12 && (buf[3] & 0x0F) == 2 {
+                servfails += 1;
+            }
+        } else {
+            break;
+        }
+    }
+    assert!(servfails >= 1, "eşzamanlı limit aşılınca en az bir SERVFAIL hemen dönmeliydi");
+}

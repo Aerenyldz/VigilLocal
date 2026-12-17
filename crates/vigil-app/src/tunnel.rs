@@ -93,18 +93,24 @@ pub async fn start(tunnel: &Tunnel, vault: Arc<Vault>, events: broadcast::Sender
     }
 }
 
+fn upstream_cache_ttl(has_adapter_dns: bool) -> Duration {
+    // Uyku dönüşü Wi-Fi henüz bağlanmadıysa boş listeyi 30 sn kilitleme; 2 sn sonra tekrar bak.
+    if has_adapter_dns { Duration::from_secs(30) } else { Duration::from_secs(2) }
+}
+
 fn cached_upstreams() -> Vec<SocketAddr> {
-    static CACHE: Mutex<Option<(Instant, Vec<SocketAddr>)>> = Mutex::new(None);
+    static CACHE: Mutex<Option<(Instant, bool, Vec<SocketAddr>)>> = Mutex::new(None);
     let mut c = CACHE.lock().unwrap();
-    if let Some((at, list)) = c.as_ref() {
-        if at.elapsed() < Duration::from_secs(30) {
+    if let Some((at, has_adapter, list)) = c.as_ref() {
+        if at.elapsed() < upstream_cache_ttl(*has_adapter) {
             return list.clone();
         }
     }
     let mut list = active_dns_servers();
     list.retain(|s| *s != SHIELD_ADDR && *s != LOCAL_FALLBACK);
+    let has_adapter = !list.is_empty();
     list.push(LOCAL_FALLBACK);
-    *c = Some((Instant::now(), list.clone()));
+    *c = Some((Instant::now(), has_adapter, list.clone()));
     list
 }
 
@@ -263,5 +269,11 @@ mod tests {
         eprintln!("bulunan DNS sunuculari: {list:?}");
         assert!(!list.contains(&SHIELD_ADDR));
         assert_eq!(list.last(), Some(&LOCAL_FALLBACK));
+    }
+
+    #[test]
+    fn empty_adapter_dns_uses_short_cache_ttl_for_wake_recovery() {
+        assert!(upstream_cache_ttl(false) <= Duration::from_secs(2));
+        assert_eq!(upstream_cache_ttl(true), Duration::from_secs(30));
     }
 }
