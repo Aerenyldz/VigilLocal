@@ -27,6 +27,8 @@ SMS, WhatsApp veya e-postayla sahte link gönderen dolandırıcı. Kullandığı
 - **Değer sızdırma denemesi** (`card_value` gibi fazladan bir alan göndermek): tüm şemalar bilinmeyen alanı reddeder.
 
 ## Gizlilik
-- Daemon dış ağa bağlanmaz. Çekirdek crate'inde ağ bağımlılığı olmadığını bir test doğrular.
+- Daemon üçüncü parti bir WHOIS, CT veya bulut servisine bağlanmaz. Çekirdek crate'inde ağ bağımlılığı olmadığını bir test doğrular.
+- **Modül 3 şeffaflık notu (`/v1/check/tls`):** Yalnızca güvenilmeyen HTTPS bir sitede hassas form/kurum anahtar kelimesi tetiklendiğinde, tarayıcının zaten az önce bağlandığı hedef sitenin kendi 443 portuna yalın bir TLS el sıkışması yapılır. Hiçbir HTTP isteği, yol veya çerez gönderilmez; özel/yerel IP'ler (SSRF) engellenir; ham sertifika anında bellekten silinir. Hedef sunucu ikinci bir TLS ClientHello görebilir.
+- **Modül 2 gizlilik notu (`visual_dhash`):** Görünür sekmeden alınan geçici görüntü yalnızca RAM'de `OffscreenCanvas` ile 128-bit dual dHash'e indirgenir; hemen ardından `ImageBitmap.close()` çağrılır ve piksel tamponları sıfırlanır. Görüntü hiçbir zaman diske veya dış sunucuya gönderilmez.
 - URL'ler varsayılan olarak loglanmaz ve diske yazılmaz.
 - Form değerleri yalnızca tarayıcıda, olay anında desen kontrolünden geçer. Hiçbir yere kaydedilmez ve hiçbir yere gönderilmez.

@@ -7,6 +7,7 @@ pub mod events;
 pub mod guard;
 pub mod protection;
 pub mod routes;
+pub mod tls_probe;
 
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post};
@@ -27,6 +28,7 @@ pub struct AppState {
     pub settings: Arc<Settings>,
     pub vault: Arc<Vault>,
     pub cache: Arc<TtlCache<Verdict>>,
+    pub tls: Arc<tls_probe::TlsProbeService>,
     /// Masaüstü uygulaması dinliyorsa olay kanalı.
     pub events: Option<broadcast::Sender<events::EngineEvent>>,
 }
@@ -45,11 +47,14 @@ pub fn build_app_with_events(
         settings: Arc::new(settings),
         vault,
         cache: Arc::new(TtlCache::new(5000, Duration::from_secs(600))),
+        tls: Arc::new(tls_probe::TlsProbeService::new()),
         events,
     };
     let v1 = Router::new()
         .route("/v1/check/url", post(routes::check_url))
         .route("/v1/check/dom", post(routes::check_dom))
+        .route("/v1/check/exfil", post(routes::check_exfil))
+        .route("/v1/check/tls", post(routes::check_tls))
         .layer(from_fn_with_state(state.clone(), guard::origin_guard));
     Router::new()
         .route("/health", get(routes::health))

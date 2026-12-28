@@ -45,7 +45,22 @@ Yanıt:
   }
 }
 ```
-`brand_hits` en fazla 20 öğe alır, her öğe en fazla 40 karakter. Yanıt `/v1/check/url` ile aynı biçimdedir.
+`brand_hits` en fazla 20 öğe alır, her öğe en fazla 40 karakter. Yanıt `/v1/check/url` ile aynı biçimdedir. İsteğe bağlı alanlar: `has_text_input`, `scam_phrases`, `exfil_known_endpoint` (≤ 120 karakter), `exfil_cross_domain_target` (≤ 120 karakter), `exfil_sensitive_payload` (bool), `visual_dhash` (tam 32 hex karakter).
+
+## `POST /v1/check/exfil`
+Arka plan `fetch` / `XMLHttpRequest` / `sendBeacon` / `form.submit` hedeflerini analiz eder. Gövde/form değeri **asla** gönderilmez:
+```json
+{
+  "page_url":"https://kucukdukkan-ornek.com/odeme",
+  "target_url":"https://api.telegram.org/bot.../sendMessage",
+  "method":"POST",
+  "has_sensitive_payload":true,
+  "page_has_sensitive_form":true
+}
+```
+
+## `POST /v1/check/tls`
+İstek gövdesi `/v1/check/dom` ile aynıdır. Güvenilmeyen HTTPS sitelerde hedef sunucunun 443 portuna yalın TLS el sıkışması (HTTP/çerez/yol gönderilmeden) yaparak `notBefore`, `issuer` ve doğrulama durumunu okur; özel/yerel IP'leri (SSRF) reddeder. Sonuçlar 6 saat RAM önbellekte tutulur. `/v1/check/dom` önbellekte kayıt varsa ağ beklemeden aynı sinyali anında ekler.
 
 ## Karar eşikleri
 Skor 0–1 arasındadır ve iki ondalığa yuvarlanır: `< 0.31` ALLOW, `0.31–0.65` WARN, `≥ 0.66` BLOCK.

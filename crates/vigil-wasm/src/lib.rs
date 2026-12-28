@@ -4,6 +4,7 @@ use serde::Serialize;
 use std::cell::RefCell;
 use vigil_core::allowlist::is_trusted;
 use vigil_core::dom_rules::{analyze_dom, DomSignals};
+use vigil_core::exfil::{analyze_exfil, ExfilCheck};
 use vigil_core::lexical::analyze_url;
 use vigil_core::url_parse::parse_url;
 use vigil_core::Vault;
@@ -42,6 +43,18 @@ pub fn check_dom(url: &str, signals: JsValue) -> JsValue {
         return JsValue::NULL;
     }
     VAULT.with(|v| match analyze_dom(url, &s, &v.borrow()) {
+        Some(verdict) => verdict
+            .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+            .unwrap_or(JsValue::NULL),
+        None => JsValue::NULL,
+    })
+}
+
+/// Veri sızdırma (exfiltration) hedefi analizi: motor kapalıyken aynı kurallar WASM'da çalışır.
+#[wasm_bindgen]
+pub fn check_exfil(req: JsValue) -> JsValue {
+    let Ok(input) = serde_wasm_bindgen::from_value::<ExfilCheck>(req) else { return JsValue::NULL };
+    VAULT.with(|v| match analyze_exfil(&input, &v.borrow()) {
         Some(verdict) => verdict
             .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
             .unwrap_or(JsValue::NULL),

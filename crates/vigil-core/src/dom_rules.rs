@@ -3,13 +3,16 @@
 use crate::allowlist::match_allowlist;
 use crate::lexical::url_signals;
 use crate::scoring::{allow_verdict, make_verdict, Signal, Verdict};
+use crate::tls_rules::{tls_signals, TlsSignals};
 use crate::url_parse::{parse_url, ParsedUrl};
 use crate::vault::Vault;
+use crate::visual::{match_visual, parse_dhash_hex};
 use serde::{Deserialize, Serialize};
 
 pub const MAX_BRAND_HITS: usize = 20;
 pub const MAX_BRAND_HIT_LEN: usize = 40;
 pub const MAX_SCAM_PHRASES: usize = 10;
+pub const MAX_EXFIL_LABEL_LEN: usize = 120;
 /// Sayfa başlığı ve başlıklarında aranan tuzak ifadelerin kimlikleri (eklenti bunları gönderir; başka kimlik yok sayılır).
 pub const SCAM_PHRASES: &[&str] = &[
     "ceza", "borc", "odeme", "iade", "tebligat", "icra", "son-gun", "askiya", "dogrula", "kargo-ucreti", "gumruk",
@@ -35,6 +38,18 @@ pub struct DomSignals {
     /// Başlıklarda geçen tuzak ifadelerin kimlikleri (`SCAM_PHRASES`).
     #[serde(default)]
     pub scam_phrases: Vec<String>,
+    /// Bilinen veri sızdırma uç noktası etiketi (host/alan adı; değer veya sorgu yok).
+    #[serde(default)]
+    pub exfil_known_endpoint: Option<String>,
+    /// Güvenilmeyen farklı alan adına giden form/istek hedefi (yalnızca kayıtlı alan adı).
+    #[serde(default)]
+    pub exfil_cross_domain_target: Option<String>,
+    /// Giden istekte bellek içi hassas veri deseni tespit edildi mi? (Değer asla gönderilmez.)
+    #[serde(default)]
+    pub exfil_sensitive_payload: bool,
+    /// RAM içinde hesaplanmış 128-bit dual dHash (32 hex karakter; görsel asla gönderilmez).
+    #[serde(default)]
+    pub visual_dhash: Option<String>,
 }
 
 impl DomSignals {
@@ -47,6 +62,15 @@ impl DomSignals {
         }
         if self.scam_phrases.len() > MAX_SCAM_PHRASES || self.scam_phrases.iter().any(|p| p.len() > 30) {
             return Err(format!("scam_phrases en fazla {MAX_SCAM_PHRASES} kısa kimlik olabilir"));
+        }
+        if self.exfil_known_endpoint.as_ref().is_some_and(|x| x.chars().count() > MAX_EXFIL_LABEL_LEN) {
+            return Err(format!("exfil_known_endpoint en fazla {MAX_EXFIL_LABEL_LEN} karakter olabilir"));
+        }
+        if self.exfil_cross_domain_target.as_ref().is_some_and(|x| x.chars().count() > MAX_EXFIL_LABEL_LEN) {
+            return Err(format!("exfil_cross_domain_target en fazla {MAX_EXFIL_LABEL_LEN} karakter olabilir"));
+        }
+        if self.visual_dhash.as_deref().is_some_and(|h| parse_dhash_hex(h).is_none()) {
+            return Err("visual_dhash tam 32 hex karakter olmalıdır".to_string());
         }
         Ok(())
     }
@@ -90,6 +114,23 @@ pub fn dom_signals(p: &ParsedUrl, s: &DomSignals, v: &Vault) -> Vec<Signal> {
             out.push(Signal::new("SCAM_PAGE_TEXT", Some(ph)));
         }
     }
+    if let Some(ep) = &s.exfil_known_endpoint {
+        if has_form || s.exfil_sensitive_payload {
+            out.push(Signal::new("EXFIL_KNOWN_ENDPOINT", Some(ep.clone())));
+        }
+    } else if let Some(tgt) = &s.exfil_cross_domain_target {
+        if s.exfil_sensitive_payload {
+            out.push(Signal::new("EXFIL_SENSITIVE_CROSS_DOMAIN", Some(tgt.clone())));
+        } else if s.any_sensitive() {
+            out.push(Signal::new("EXFIL_CROSS_DOMAIN_POST", Some(tgt.clone())));
+        }
+    }
+    if let Some(hash) = &s.visual_dhash {
+        if let Some(m) = match_visual(p, hash, v) {
+            let code = if m.is_critical { "VISUAL_CLONE_MATCH" } else { "VISUAL_CLONE_LIKELY" };
+            out.push(Signal::new(code, Some(m.brand_id)));
+        }
+    }
     if !s.any_sensitive() {
         return out;
     }
@@ -121,6 +162,11 @@ pub fn dom_signals(p: &ParsedUrl, s: &DomSignals, v: &Vault) -> Vec<Signal> {
 
 /// URL ve sayfa sinyallerini tek kararda birleştirir. Allowlist'teki domainlerde DOM skorlanmaz.
 pub fn analyze_dom(url: &str, s: &DomSignals, v: &Vault) -> Option<Verdict> {
+    analyze_dom_with_tls(url, s, None, v)
+}
+
+/// URL, sayfa (DOM) ve (varsa) yerel TLS sertifika meta verisini tek kararda birleştirir.
+pub fn analyze_dom_with_tls(url: &str, s: &DomSignals, tls: Option<&TlsSignals>, v: &Vault) -> Option<Verdict> {
     let p = parse_url(url)?;
     // Yerel geliştirme sunucuları ve modem/router arayüzleri sayfa içeriğine göre puanlanmaz (spec §6.3 m.3).
     if p.is_local {
@@ -130,6 +176,15 @@ pub fn analyze_dom(url: &str, s: &DomSignals, v: &Vault) -> Option<Verdict> {
         return Some(allow_verdict(&p, src));
     }
     let (mut signals, brand) = url_signals(&p, v);
+    let has_url_signal = !signals.is_empty();
+    let rel_brands = relevant_brands(&p, s, v);
+    let has_scam_phrase = s.scam_phrases.iter().any(|x| SCAM_PHRASES.contains(&x.as_str()));
+    let has_risk_context = s.any_sensitive()
+        || (s.has_text_input && (!rel_brands.is_empty() || has_scam_phrase))
+        || has_url_signal;
     signals.extend(dom_signals(&p, s, v));
+    if let Some(t) = tls {
+        signals.extend(tls_signals(t, has_risk_context));
+    }
     Some(make_verdict(&p, signals, brand))
 }

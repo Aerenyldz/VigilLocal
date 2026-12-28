@@ -1,4 +1,5 @@
 // Hassas alan tanıma. Değerler yalnızca olay anında desen kontrolünden geçer; hiçbir yere yazılmaz.
+import { isKnownExfilUrl, isTrustedPaymentHost, registrableDomainOf, sameSiteRegistrable } from "../lib/exfil_rules";
 import { looksLikeCard } from "../lib/luhn";
 import { isValidTckn } from "../lib/tckn";
 import type { DomSignals, FieldKind } from "../lib/types";
@@ -129,15 +130,12 @@ export function findScamPhrases(doc: Document): string[] {
   return hits;
 }
 
-function sameSite(a: string, b: string): boolean {
-  return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
-}
-
 export function collectSignals(doc: Document, pageUrl: string): DomSignals {
   const s: DomSignals = {
     has_card_field: false, has_cvv_field: false, has_expiry_field: false, has_tckn_field: false,
     has_sms_code_field: false, has_password_field: false, form_action_external: false,
     is_https: pageUrl.startsWith("https:"), brand_hits: [], has_text_input: false, scam_phrases: [],
+    exfil_known_endpoint: null, exfil_cross_domain_target: null, exfil_sensitive_payload: false,
   };
   let pageHost = "";
   try { pageHost = new URL(pageUrl).hostname; } catch { /* yoksay */ }
@@ -157,8 +155,16 @@ export function collectSignals(doc: Document, pageUrl: string): DomSignals {
     const action = form?.getAttribute("action");
     if (action && pageHost) {
       try {
-        const target = new URL(action, pageUrl).hostname;
-        if (target && !sameSite(target, pageHost)) s.form_action_external = true;
+        const actionUrl = new URL(action, pageUrl);
+        const target = actionUrl.hostname;
+        const knownEp = isKnownExfilUrl(actionUrl.href);
+        if (knownEp) {
+          s.form_action_external = true;
+          s.exfil_known_endpoint = knownEp;
+        } else if (target && !sameSiteRegistrable(target, pageHost) && !isTrustedPaymentHost(target)) {
+          s.form_action_external = true;
+          s.exfil_cross_domain_target ??= registrableDomainOf(target);
+        }
       } catch { /* geçersiz action yoksayılır */ }
     }
   }

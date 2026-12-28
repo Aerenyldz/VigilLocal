@@ -30,6 +30,14 @@ pub fn weight(code: &str) -> f64 {
         "FORM_ACTION_EXTERNAL" => 0.20,
         "BRAND_PAGE_WITH_FORM" => 0.55,
         "SCAM_PAGE_TEXT" => 0.30,
+        "EXFIL_KNOWN_ENDPOINT" => 0.80,
+        "EXFIL_SENSITIVE_CROSS_DOMAIN" => 0.75,
+        "EXFIL_CROSS_DOMAIN_POST" => 0.35,
+        "VISUAL_CLONE_MATCH" => 0.78,
+        "VISUAL_CLONE_LIKELY" => 0.45,
+        "TLS_NEW_FREE_CERT_7D" => 0.25,
+        "TLS_NEW_FREE_CERT_14D" => 0.15,
+        "TLS_CERT_INVALID_OR_SELF_SIGNED" => 0.40,
         other => panic!("bilinmeyen sinyal kodu: {other}"),
     }
 }

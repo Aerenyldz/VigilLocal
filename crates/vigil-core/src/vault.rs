@@ -1,5 +1,6 @@
 //! Marka/domain veri kasası (brand-vault). Veriler derleme anında gömülür; çalışma anında dosya veya ağ yok.
 
+use crate::visual::{parse_dhash_hex, VisualEntry};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -43,11 +44,17 @@ pub struct Vault {
     pub hosting_platforms: Vec<String>,
     pub scam_keywords: Vec<String>,
     pub reason_texts: HashMap<String, String>,
+    pub known_exfil_hosts: HashSet<String>,
+    pub known_exfil_prefixes: Vec<String>,
+    pub trusted_payment_domains: HashSet<String>,
+    pub analytics_ignore_domains: HashSet<String>,
+    pub visual_hashes: Vec<VisualEntry>,
 }
 
 /// Gömülü dosyalar, sürüm hash'i için alfabetik sırada.
-const SOURCES: [(&str, &str); 9] = [
+const SOURCES: [(&str, &str); 11] = [
     ("brands.json", include_str!("../../../brand-vault/brands.json")),
+    ("exfil_endpoints.json", include_str!("../../../brand-vault/exfil_endpoints.json")),
     ("global_allowlist.json", include_str!("../../../brand-vault/global_allowlist.json")),
     ("homoglyphs.json", include_str!("../../../brand-vault/homoglyphs.json")),
     ("hosting_platforms.json", include_str!("../../../brand-vault/hosting_platforms.json")),
@@ -56,6 +63,7 @@ const SOURCES: [(&str, &str); 9] = [
     ("scam_keywords.json", include_str!("../../../brand-vault/scam_keywords.json")),
     ("shorteners.json", include_str!("../../../brand-vault/shorteners.json")),
     ("tr_allowlist.json", include_str!("../../../brand-vault/tr_allowlist.json")),
+    ("visual_hashes.json", include_str!("../../../brand-vault/visual_hashes.json")),
 ];
 
 #[derive(Deserialize)]
@@ -91,6 +99,23 @@ struct KeywordsFile {
 #[derive(Deserialize)]
 struct TextsFile {
     texts: HashMap<String, String>,
+}
+#[derive(Deserialize)]
+struct ExfilFile {
+    known_exfil_hosts: Vec<String>,
+    known_exfil_prefixes: Vec<String>,
+    trusted_payment_domains: Vec<String>,
+    analytics_ignore_domains: Vec<String>,
+}
+#[derive(Deserialize)]
+struct VisualHashesFile {
+    entries: Vec<VisualHashItem>,
+}
+#[derive(Deserialize)]
+struct VisualHashItem {
+    brand_id: String,
+    label: String,
+    hash: String,
 }
 
 fn source(name: &str) -> &'static str {
@@ -133,6 +158,17 @@ impl Vault {
         let hosting: DomainsFile = parse("hosting_platforms.json");
         let scam: KeywordsFile = parse("scam_keywords.json");
         let texts: TextsFile = parse("reason_texts_tr.json");
+        let exfil: ExfilFile = parse("exfil_endpoints.json");
+        let visual_file: VisualHashesFile = parse("visual_hashes.json");
+        let visual_hashes: Vec<VisualEntry> = visual_file
+            .entries
+            .into_iter()
+            .map(|e| {
+                let hash = parse_dhash_hex(&e.hash)
+                    .unwrap_or_else(|| panic!("brand-vault/visual_hashes.json geçersiz dHash: {}", e.hash));
+                VisualEntry { brand_id: e.brand_id, label: e.label, hash }
+            })
+            .collect();
 
         let mut homoglyphs: Vec<(String, Vec<String>)> = hg.map.into_iter().collect();
         homoglyphs.sort_by(|a, b| b.0.chars().count().cmp(&a.0.chars().count()).then(a.0.cmp(&b.0)));
@@ -155,12 +191,23 @@ impl Vault {
             hosting_platforms: hosting.domains,
             scam_keywords: scam.keywords,
             reason_texts: texts.texts,
+            known_exfil_hosts: exfil.known_exfil_hosts.into_iter().map(|s| s.to_ascii_lowercase()).collect(),
+            known_exfil_prefixes: exfil.known_exfil_prefixes.into_iter().map(|s| s.to_ascii_lowercase()).collect(),
+            trusted_payment_domains: exfil.trusted_payment_domains.into_iter().map(|s| s.to_ascii_lowercase()).collect(),
+            analytics_ignore_domains: exfil.analytics_ignore_domains.into_iter().map(|s| s.to_ascii_lowercase()).collect(),
+            visual_hashes,
         }
     }
 
     /// Tranco popüler domain listesini ekler (yalnızca allowlist kısayolu olarak kullanılır).
     pub fn with_tranco(mut self, domains: impl IntoIterator<Item = String>) -> Vault {
         self.tranco.extend(domains.into_iter().map(|d| d.trim().to_ascii_lowercase()).filter(|d| !d.is_empty()));
+        self
+    }
+
+    /// Testler ve özel kurumsal kurulumlar için görsel dHash imzalarını değiştirir.
+    pub fn with_visual_hashes(mut self, entries: Vec<VisualEntry>) -> Vault {
+        self.visual_hashes = entries;
         self
     }
 

@@ -1,8 +1,9 @@
 // Arka plan mantığı (spec §7.1): gezinme kontrolü, içerik betiği mesajları, rozet ve sağlık durumu.
-import { checkDomOffline, checkUrlOffline, isTrustedHost } from "../lib/core";
-import { checkDom, checkUrl, health } from "../lib/daemon_client";
+import { checkDomOffline, checkExfilOffline, checkUrlOffline, isTrustedHost } from "../lib/core";
+import { checkDom, checkExfil, checkTls, checkUrl, health } from "../lib/daemon_client";
 import * as state from "../lib/state";
-import type { DomSignals, Verdict, VerdictKind } from "../lib/types";
+import type { DomSignals, ExfilCheckRequest, Verdict, VerdictKind } from "../lib/types";
+import { hashVisibleTab } from "./visual_hash";
 
 type Sender = chrome.runtime.MessageSender;
 type Msg = { type: string; [k: string]: unknown };
@@ -10,6 +11,28 @@ type Msg = { type: string; [k: string]: unknown };
 const extPrefix = () => chrome.runtime.getURL("");
 /** Sekme başına gezinme sırası: daha eski (yavaş) bir sonucun yenisinin üstüne yazmasını önler. */
 const navSeq = new Map<number, number>();
+/** Sekme+host başına tek görsel hash yakalaması (RAM'de yalnızca son host ve 32-hex). */
+const visualCapturedHost = new Map<number, string>();
+/** Sekme+host başına tek asenkron TLS kontrolü. */
+const tlsCheckedHost = new Map<number, string>();
+const hasAnySensitive = (s: DomSignals) =>
+  s.has_card_field || s.has_cvv_field || s.has_expiry_field || s.has_tckn_field ||
+  s.has_sms_code_field || s.has_password_field;
+const hasAnyForm = (s: DomSignals) => hasAnySensitive(s) || !!s.has_text_input;
+const VERDICT_RANK = { ALLOW: 0, WARN: 1, BLOCK: 2 } as const;
+
+async function enrichWithTls(tabId: number, url: string, signals: DomSignals, host: string): Promise<void> {
+  const tv = await checkTls(url, signals);
+  if (!tv) return;
+  const current = await state.getTabState(tabId);
+  if (current && current.host !== host) return;
+  if (!current || VERDICT_RANK[tv.verdict] > VERDICT_RANK[current.verdict]) {
+    await state.setTabState(tabId, record(url, tv));
+    await setBadge(tabId, tv.verdict);
+    if (tv.verdict === "WARN") pushTabState(tabId, record(url, tv), current?.score ?? 0);
+  }
+  if (tv.verdict === "BLOCK") await block(tabId, url, tv);
+}
 const isWebUrl = (url: string) => /^https?:\/\//i.test(url) && !url.startsWith(extPrefix());
 const domainOf = (url: string | undefined) => (url ? checkUrlOffline(url)?.registrable_domain ?? null : null);
 
@@ -42,6 +65,8 @@ export async function handleNavigation(tabId: number, url: string, source: "navi
   navSeq.set(tabId, seq);
   const stale = () => navSeq.get(tabId) !== seq;
   const domain = offline.registrable_domain;
+  if (visualCapturedHost.get(tabId) !== offline.host) visualCapturedHost.delete(tabId);
+  if (tlsCheckedHost.get(tabId) !== offline.host) tlsCheckedHost.delete(tabId);
   if ((await state.isException(domain)) || (await state.hasPass(tabId, domain))) {
     if (stale()) return;
     await state.setTabState(tabId, { ...record(url, offline), verdict: "ALLOW", score: 0, reasons: [] });
@@ -103,7 +128,20 @@ export async function handleMessage(msg: Msg, sender: Sender): Promise<unknown> 
       const url = String(msg.url ?? sender.url ?? "");
       const domain = domainOf(url);
       if (!domain || (await isTrustedOrException(url)) || (await state.hasPass(tabId, domain))) return null;
-      const signals = msg.signals as DomSignals;
+      const signals: DomSignals = { ...(msg.signals as DomSignals) };
+      const host = checkUrlOffline(url)?.host ?? "";
+      if (
+        sender.tab?.active &&
+        sender.tab.windowId !== undefined &&
+        hasAnyForm(signals) &&
+        !signals.visual_dhash &&
+        host &&
+        visualCapturedHost.get(tabId) !== host
+      ) {
+        visualCapturedHost.set(tabId, host);
+        const digest = await hashVisibleTab(sender.tab.windowId);
+        if (digest) signals.visual_dhash = digest;
+      }
       const v = (await checkDom(url, signals)) ?? checkDomOffline(url, signals);
       if (!v) return null;
       const prev = await state.getTabState(tabId);
@@ -114,6 +152,43 @@ export async function handleMessage(msg: Msg, sender: Sender): Promise<unknown> 
         // Şifre kalkanı yalnızca adres skoruna bakar; sayfa (DOM) skoru urlScore olarak gönderilmez.
         const urlScore = prev && prev.host === v.host ? prev.score : 0;
         if (v.verdict === "WARN") pushTabState(tabId, record(url, v), urlScore);
+      }
+      if (v.verdict === "BLOCK") {
+        await block(tabId, url, v);
+        return null;
+      }
+      const hasRiskTrigger =
+        hasAnySensitive(signals) ||
+        (!!signals.has_text_input && (signals.brand_hits.length > 0 || (signals.scam_phrases?.length ?? 0) > 0)) ||
+        (prev?.score ?? 0) >= 0.20;
+      if (url.startsWith("https://") && host && hasRiskTrigger && tlsCheckedHost.get(tabId) !== host) {
+        tlsCheckedHost.set(tabId, host);
+        void enrichWithTls(tabId, url, signals, host);
+      }
+      return null;
+    }
+
+    case "EXFIL_EVENT": {
+      if (tabId === undefined) return null;
+      const url = String(msg.url ?? sender.url ?? "");
+      const targetUrl = String(msg.targetUrl ?? "");
+      const domain = domainOf(url);
+      if (!domain || !targetUrl || (await isTrustedOrException(url)) || (await state.hasPass(tabId, domain))) return null;
+      const req: ExfilCheckRequest = {
+        page_url: url,
+        target_url: targetUrl,
+        method: String(msg.method ?? "POST"),
+        has_sensitive_payload: msg.hasSensitivePayload === true,
+        page_has_sensitive_form: msg.pageHasSensitiveForm === true,
+      };
+      const v = (await checkExfil(req)) ?? checkExfilOffline(req);
+      if (!v) return null;
+      const prev = await state.getTabState(tabId);
+      const rank = { ALLOW: 0, WARN: 1, BLOCK: 2 } as const;
+      if (!prev || rank[v.verdict] > rank[prev.verdict]) {
+        await state.setTabState(tabId, record(url, v));
+        await setBadge(tabId, v.verdict);
+        if (v.verdict === "WARN") pushTabState(tabId, record(url, v), prev?.score ?? 0);
       }
       if (v.verdict === "BLOCK") await block(tabId, url, v);
       return null;
@@ -156,6 +231,12 @@ export async function checkSelfUpdate(currentBuildId = typeof __VIGIL_BUILD_ID__
     }
   } catch { /* testlerde veya build.json yoksa sessizce geç */ }
   return false;
+}
+
+export function clearTabMemory(tabId: number): void {
+  navSeq.delete(tabId);
+  visualCapturedHost.delete(tabId);
+  tlsCheckedHost.delete(tabId);
 }
 
 export async function refreshHealth(): Promise<boolean> {

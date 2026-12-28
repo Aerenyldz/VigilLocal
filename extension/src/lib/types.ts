@@ -23,6 +23,18 @@ export interface DomSignals {
   brand_hits: string[];
   has_text_input?: boolean;
   scam_phrases?: string[];
+  exfil_known_endpoint?: string | null;
+  exfil_cross_domain_target?: string | null;
+  exfil_sensitive_payload?: boolean;
+  visual_dhash?: string | null;
+}
+
+export interface ExfilCheckRequest {
+  page_url: string;
+  target_url: string;
+  method: string;
+  has_sensitive_payload: boolean;
+  page_has_sensitive_form: boolean;
 }
 
 export type FieldKind = "CARD" | "CVV" | "EXPIRY" | "TCKN" | "SMS_CODE" | "PASSWORD";

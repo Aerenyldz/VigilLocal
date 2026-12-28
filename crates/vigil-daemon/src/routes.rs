@@ -9,9 +9,12 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::{Deserialize, Serialize};
 use std::time::Instant;
-use vigil_core::dom_rules::{analyze_dom, DomSignals};
+use vigil_core::allowlist::match_allowlist;
+use vigil_core::dom_rules::{analyze_dom_with_tls, DomSignals};
+use vigil_core::exfil::{analyze_exfil, ExfilCheck};
 use vigil_core::lexical::analyze_url;
-use vigil_core::scoring::Verdict;
+use vigil_core::scoring::{allow_verdict, make_verdict, Verdict};
+use vigil_core::url_parse::parse_url;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -99,8 +102,44 @@ pub async fn check_dom(State(st): State<AppState>, Json(req): Json<DomCheckReque
     if let Err(e) = req.signals.validate() {
         return unprocessable(&e);
     }
-    match analyze_dom(&req.url, &req.signals, &st.vault) {
+    let cached_tls = parse_url(&req.url).and_then(|p| st.tls.get_cached(&p.host));
+    match analyze_dom_with_tls(&req.url, &req.signals, cached_tls.as_ref(), &st.vault) {
         Some(v) => respond(&st, &req.url, v, CheckKind::Dom, started),
+        None => unprocessable("yalnızca http/https adresleri analiz edilir"),
+    }
+}
+
+pub async fn check_tls(State(st): State<AppState>, Json(req): Json<DomCheckRequest>) -> Response {
+    let started = Instant::now();
+    if req.url.len() > MAX_URL_LEN {
+        return unprocessable("url çok uzun");
+    }
+    if let Err(e) = req.signals.validate() {
+        return unprocessable(&e);
+    }
+    let Some(p) = parse_url(&req.url) else {
+        return unprocessable("yalnızca http/https adresleri analiz edilir");
+    };
+    if p.is_local || p.scheme != "https" || p.is_ip {
+        return respond(&st, &req.url, make_verdict(&p, vec![], None), CheckKind::Dom, started);
+    }
+    if let Some(src) = match_allowlist(&p, &st.vault) {
+        return respond(&st, &req.url, allow_verdict(&p, src), CheckKind::Dom, started);
+    }
+    let tls = st.tls.inspect(&p.host).await;
+    match analyze_dom_with_tls(&req.url, &req.signals, tls.as_ref(), &st.vault) {
+        Some(v) => respond(&st, &req.url, v, CheckKind::Dom, started),
+        None => unprocessable("yalnızca http/https adresleri analiz edilir"),
+    }
+}
+
+pub async fn check_exfil(State(st): State<AppState>, Json(req): Json<ExfilCheck>) -> Response {
+    let started = Instant::now();
+    if req.page_url.len() > MAX_URL_LEN || req.target_url.len() > MAX_URL_LEN {
+        return unprocessable("url çok uzun");
+    }
+    match analyze_exfil(&req, &st.vault) {
+        Some(v) => respond(&st, &req.page_url, v, CheckKind::Dom, started),
         None => unprocessable("yalnızca http/https adresleri analiz edilir"),
     }
 }

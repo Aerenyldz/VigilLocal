@@ -62,6 +62,22 @@ async fn check_dom_warns_on_card_form() {
 }
 
 #[tokio::test]
+async fn check_exfil_blocks_telegram_and_allows_paytr() {
+    let bad = r#"{"page_url":"https://kucukdukkan-ornek.com/odeme","target_url":"https://api.telegram.org/bot1/sendMessage","method":"POST","has_sensitive_payload":true,"page_has_sensitive_form":true}"#;
+    let r = default_app().oneshot(post("/v1/check/exfil", bad, Some(EXT))).await.unwrap();
+    assert_eq!(r.status(), StatusCode::OK);
+    assert_eq!(json(r).await["verdict"], "BLOCK");
+
+    let ok = r#"{"page_url":"https://kucukdukkan-ornek.com/odeme","target_url":"https://www.paytr.com/odeme","method":"POST","has_sensitive_payload":true,"page_has_sensitive_form":true}"#;
+    let r2 = default_app().oneshot(post("/v1/check/exfil", ok, Some(EXT))).await.unwrap();
+    assert_eq!(r2.status(), StatusCode::OK);
+    assert_eq!(json(r2).await["verdict"], "ALLOW");
+
+    let extra = r#"{"page_url":"https://a.com","target_url":"https://b.com","method":"POST","has_sensitive_payload":false,"page_has_sensitive_form":true,"secret":"4111"}"#;
+    assert_eq!(default_app().oneshot(post("/v1/check/exfil", extra, Some(EXT))).await.unwrap().status(), StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
 async fn wrong_host_403() {
     let r = default_app()
         .oneshot(Request::get("/health").header("host", "evil.com").body(Body::empty()).unwrap())

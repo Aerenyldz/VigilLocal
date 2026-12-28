@@ -23,6 +23,17 @@ export interface ShieldDeps {
 }
 
 const SCAN_DEBOUNCE_MS = 500;
+const PAGE_HOOK_STATE_EVENT = "__vigil_state_sync__";
+const PAGE_HOOK_REPORT_EVENT = "__vigil_exfil_report__";
+
+function genNonce(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const buf = new Uint8Array(16);
+    crypto.getRandomValues(buf);
+    return Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`.padEnd(24, "0");
+}
 
 const normHost = (h: string) => h.toLowerCase().replace(/\.$/, "");
 
@@ -53,7 +64,17 @@ function anySensitive(s: DomSignals): boolean {
 
 export function installShield(doc: Document, deps: ShieldDeps): { dispose(): void; applyTabState(s: TabState): void } {
   // Güven bilgisi gelene kadar çerçeve güvenilmeyen sayılır (fail-safe).
-  const st = { trusted: false, passed: false, urlScore: 0, warnLocked: false, tabReasons: [] as string[] };
+  const st = { trusted: false, passed: false, urlScore: 0, warnLocked: false, tabReasons: [] as string[], pageHasSensitiveForm: false };
+  const hookNonce = genNonce();
+  const win = doc.defaultView;
+  const syncHookState = () => {
+    if (!win) return;
+    try {
+      win.dispatchEvent(new win.CustomEvent(PAGE_HOOK_STATE_EVENT, {
+        detail: { nonce: hookNonce, trusted: st.trusted, passed: st.passed, pageHasSensitiveForm: st.pageHasSensitiveForm },
+      }));
+    } catch { /* ignore */ }
+  };
   let overlayOpen = false;
   let lastSent = "";
   let scanTimer: ReturnType<typeof setTimeout> | undefined;
@@ -73,12 +94,14 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
         deps.onWarn?.(renderReasons(st.tabReasons, host));
       }
     }
+    syncHookState();
   };
 
-  deps.send({ type: "IS_TRUSTED", url: deps.pageUrl }).then((t) => { st.trusted = t === true; }).catch(() => {});
+  deps.send({ type: "IS_TRUSTED", url: deps.pageUrl }).then((t) => { st.trusted = t === true; syncHookState(); }).catch(() => {});
   if (deps.isTop) {
     deps.send({ type: "GET_TAB_STATE" }).then((raw) => applyTabState(raw as TabState | undefined)).catch(() => {});
   }
+  syncHookState();
 
   const ctx = (kind: FieldKind) => ({
     trusted: st.trusted,
@@ -87,11 +110,12 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
     urlScore: st.urlScore,
   });
 
-  const openShield = (kind: FieldKind) => {
+  const openShield = (kind: FieldKind, extraReasons: string[] = []) => {
     if (overlayOpen) return;
     overlayOpen = true;
     const first = shieldReason(kind, kind === "PASSWORD" ? findBrandHits(doc) : []);
-    const lines = renderReasons(first ? [first, ...st.tabReasons] : st.tabReasons, host);
+    const allReasons = [...extraReasons, ...(first ? [first] : []), ...st.tabReasons];
+    const lines = renderReasons(allReasons, host);
     showShieldOverlay({
       host,
       lines: lines.length ? lines : ["Bu site bilinen güvenilir kurumlar listesinde yok."],
@@ -103,6 +127,7 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
         overlayOpen = false;
         st.passed = true;
         st.warnLocked = false;
+        syncHookState();
         void deps.send({ type: "GRANT_PASS", alwaysTrust }).catch(() => {});
       },
     });
@@ -144,11 +169,52 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
     }
   };
 
+  const onExfilReport = (e: Event) => {
+    if (st.trusted || st.passed) return;
+    const d = (e as CustomEvent).detail as {
+      action?: "warn" | "block";
+      reason?: string;
+      detail?: string;
+      method?: string;
+      targetUrl?: string;
+      hasSensitivePayload?: boolean;
+      pageHasSensitiveForm?: boolean;
+    } | undefined;
+    if (!d || !d.reason || !d.detail) return;
+    if (d.action === "block") {
+      openShield("CARD", [`${d.reason}:${d.detail}`]);
+      if (d.targetUrl) {
+        void deps.send({
+          type: "EXFIL_EVENT",
+          url: deps.pageUrl,
+          targetUrl: d.targetUrl,
+          method: d.method ?? "POST",
+          hasSensitivePayload: !!d.hasSensitivePayload,
+          pageHasSensitiveForm: !!d.pageHasSensitiveForm || st.pageHasSensitiveForm,
+        }).catch(() => {});
+      }
+    } else if (d.action === "warn" && deps.isTop) {
+      const s = collectSignals(doc, deps.pageUrl);
+      s.exfil_cross_domain_target = d.detail;
+      const key = JSON.stringify(s);
+      if (key !== lastSent) {
+        lastSent = key;
+        void deps.send({ type: "DOM_SIGNALS", url: deps.pageUrl, signals: s }).catch(() => {});
+      }
+    }
+  };
+
   const scan = () => {
-    if (!deps.isTop || st.trusted) return;
+    if (st.trusted) return;
     const s = collectSignals(doc, deps.pageUrl);
+    const sensitive = anySensitive(s);
+    if (sensitive !== st.pageHasSensitiveForm) {
+      st.pageHasSensitiveForm = sensitive;
+      syncHookState();
+    }
+    if (!deps.isTop) return;
     const hasBrandForm = !!(s.has_text_input && s.brand_hits.length > 0);
-    if (!anySensitive(s) && !hasBrandForm) return;
+    if (!sensitive && !hasBrandForm && !s.exfil_known_endpoint) return;
     const key = JSON.stringify(s);
     if (key === lastSent) return;
     lastSent = key;
@@ -162,6 +228,7 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
   doc.addEventListener("focusin", onFocus, true);
   doc.addEventListener("input", onInput, true);
   doc.addEventListener("submit", onSubmit, true);
+  win?.addEventListener(PAGE_HOOK_REPORT_EVENT, onExfilReport, true);
   const observer = new MutationObserver(scheduleScan);
   observer.observe(doc.documentElement, { childList: true, subtree: true });
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", scheduleScan, { once: true });
@@ -173,6 +240,7 @@ export function installShield(doc: Document, deps: ShieldDeps): { dispose(): voi
       doc.removeEventListener("focusin", onFocus, true);
       doc.removeEventListener("input", onInput, true);
       doc.removeEventListener("submit", onSubmit, true);
+      win?.removeEventListener(PAGE_HOOK_REPORT_EVENT, onExfilReport, true);
       observer.disconnect();
       clearTimeout(scanTimer);
     },

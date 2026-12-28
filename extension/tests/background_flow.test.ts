@@ -156,3 +156,27 @@ test("self-update reloads only when disk buildId differs from running build", as
   expect(await checkSelfUpdate("v1")).toBe(true);
   expect(fake.runtime.reload).toHaveBeenCalledTimes(1);
 });
+
+test("async TLS enrichment upgrades WARN to BLOCK and timeout does not mark daemon offline", async () => {
+  const { checkTls } = await import("../src/lib/daemon_client");
+  await state.setDaemonUp(true);
+  globalThis.fetch = vi.fn(async () => { throw new DOMException("timeout", "AbortError"); }) as any;
+  expect(await checkTls("https://yavas-site-ornek.com/", {
+    has_card_field: true, has_cvv_field: false, has_expiry_field: false, has_tckn_field: false,
+    has_sms_code_field: false, has_password_field: false, form_action_external: false, is_https: true, brand_hits: [],
+  }, 100)).toBeNull();
+  expect(await state.isDaemonUp()).toBe(true);
+
+  const warnResp = { ...blockBody, verdict: "WARN", score: 0.55, host: "zuck-tls.cc", registrable_domain: "zuck-tls.cc", matched_brand: "ispark" };
+  const blockResp = { ...warnResp, verdict: "BLOCK", score: 0.66, reasons: ["BRAND_PAGE_WITH_FORM:ispark", "TLS_NEW_FREE_CERT_7D:3 gün"] };
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const u = String(input);
+    return new Response(JSON.stringify(u.endsWith("/v1/check/tls") ? blockResp : warnResp));
+  }) as any;
+  const signals = { has_card_field: false, has_cvv_field: false, has_expiry_field: false, has_tckn_field: false, has_sms_code_field: false, has_password_field: false, form_action_external: false, is_https: true, brand_hits: ["ispark"], has_text_input: true };
+  await handleMessage({ type: "DOM_SIGNALS", url: "https://zuck-tls.cc/", signals }, { tab: { id: 40 }, frameId: 0, url: "https://zuck-tls.cc/" } as any);
+  // Asenkron TLS çağrısının sonuçlanmasını bekle
+  await new Promise((r) => setTimeout(r, 20));
+  expect((await state.getTabState(40))?.verdict).toBe("BLOCK");
+  expect(fake.tabs.update).toHaveBeenCalledTimes(1);
+});

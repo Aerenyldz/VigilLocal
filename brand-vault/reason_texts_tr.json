@@ -29,6 +29,14 @@
     "RISKY_FILE_TYPE": "'{host}' ({detail}) türündeki dosyalar saldırılarda sık kullanılır; kaynağından emin değilsen açma.",
     "CLIPBOARD_SWAP": "Kopyaladığın {detail} bir anda başka bir numarayla değiştirildi ({host}). Bilgisayarında pano korsanı olabilir; yapıştırmadan önce kontrol et.",
     "BRAND_PAGE_WITH_FORM": "Sayfa kendini {brand} gibi gösterip bilgi istiyor ama resmi {brand} adresi değil.",
-    "SCAM_PAGE_TEXT": "Sayfada dolandırıcılıkta sık kullanılan '{detail}' ifadesi geçiyor (ceza, borç, ödeme gibi)."
+    "SCAM_PAGE_TEXT": "Sayfada dolandırıcılıkta sık kullanılan '{detail}' ifadesi geçiyor (ceza, borç, ödeme gibi).",
+    "EXFIL_KNOWN_ENDPOINT": "Sayfa, bilgilerinizi bilinen bir veri toplama servisine ({detail}) göndermeye çalıştı ve engellendi.",
+    "EXFIL_SENSITIVE_CROSS_DOMAIN": "Hassas form verileriniz sayfanın kendi adresi dışındaki güvenilmeyen bir hedefe ({detail}) gönderilmek istendi ve durduruldu.",
+    "EXFIL_CROSS_DOMAIN_POST": "Sayfadaki form verisi başka ve tanınmayan bir adrese ({detail}) gönderiliyor.",
+    "VISUAL_CLONE_MATCH": "Bu sayfanın tasarımı resmi {brand} sayfasının birebir kopyası gibi görünüyor ama adresi resmi {brand} adresi değil.",
+    "VISUAL_CLONE_LIKELY": "Bu sayfanın görünümü resmi {brand} arayüzüne yüksek oranda benziyor ama farklı bir adreste açılıyor.",
+    "TLS_NEW_FREE_CERT_7D": "Sitenin güvenlik sertifikası çok yeni ({detail}, ücretsiz sertifika); yeni açılmış sahte bir site olabilir.",
+    "TLS_NEW_FREE_CERT_14D": "Sitenin güvenlik sertifikası son iki haftada alınmış ({detail}, ücretsiz sertifika).",
+    "TLS_CERT_INVALID_OR_SELF_SIGNED": "Sitenin TLS/SSL sertifikası geçersiz, süresi dolmuş veya adresiyle uyuşmuyor."
   }
 }
